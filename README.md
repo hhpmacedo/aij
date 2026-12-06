@@ -2,7 +2,7 @@
 
 An investigation and editorial intelligence agent. It takes a subject (from News Radar or typed in), plans and runs research, maps claims to evidence, verifies them, and produces an article for human approval.
 
-- Product spec: PRD v0.1 (to be added as `docs/PRD-0.1.md`)
+- Product spec: [docs/PRD-0.1.md](docs/PRD-0.1.md)
 - Architecture and build plan: [docs/discovery/technical-discovery.md](docs/discovery/technical-discovery.md)
 
 ## Status
@@ -21,7 +21,7 @@ uv run journalist db migrate
 uv run pytest
 ```
 
-Model credentials: `ant auth login`, or set `ANTHROPIC_API_KEY`.
+Model credentials: put `ANTHROPIC_API_KEY=…` in `.env` (not committed), or sign in with `ant auth login` if the `ant` CLI is installed.
 
 ## Commands
 
