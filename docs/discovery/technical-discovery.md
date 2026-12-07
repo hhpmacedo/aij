@@ -79,7 +79,7 @@ Findings about News Radar come from reading its repository and querying its loca
 | D9 | Editorial policy is a versioned YAML file, separate from prompts. | PRD §19. |
 | D10 | Skills are folders of files, versioned in git, loaded by name. | PRD §21.1; independent of the engine. |
 
-**Open:** the web search provider. Options are the model provider's hosted search tool or a separate search API. Either way pages are fetched and archived by our own code (D7). To be settled in increment 3 by trying both on the slice case.
+**Web search provider (increment 3):** the model provider's hosted search tool by default, because it needs no second account. It sits behind `tools.search.Searcher`, so a separate search API can be added and compared on the slice case once there are real runs. Either way pages are fetched and archived by our own code (D7).
 
 ### 4.2 Layout
 
@@ -91,8 +91,8 @@ src/journalist/
   radar/db_adapter.py         today's implementation
   workspace.py                assignments and state; later brief, questions, sources, claims, evidence
   cli.py
-  engine/                     (increment 2+) triage, plan, research, analyse, verify, draft, review
-  tools/                      (increment 3) search, fetch and archive, pdf text, calculator
+  engine/                     triage (assess), plan, research; later analyse, verify, draft, review
+  tools/                      search, fetch and archive, html and pdf text, quote location; later calculator
   checks.py                   (increment 4) deterministic verification
   skills/  policy/  eval/     (increments 2, 2, 6)
 ```
@@ -100,6 +100,8 @@ src/journalist/
 ### 4.3 Research loop (PRD §11.3)
 
 One iteration: pick the open question with the highest expected value → choose a tool → run it → archive what came back → extract evidence with locators → update claims, questions and hypotheses → decide whether to continue. Every iteration is a row; a run resumes from the last completed row. The loop stops on any §11.4 criterion; the budget criterion is enforced by code, not by the model.
+
+As built (increment 3): code picks the focus question (the one the last action served if still open, else lowest priority number, then fewest steps); one model call reads the last tool result, records evidence and names the next action; code checks quotes, applies updates and runs the action. Extraction and the next decision share one call to keep a step to one request. Claims start in increment 4; until then evidence attaches to questions and hypotheses.
 
 ### 4.4 Deterministic checks (PRD §15.1, §17.2)
 
@@ -116,7 +118,7 @@ One iteration: pick the open question with the highest expected value → choose
 
 ## 5. Information model
 
-Built so far (`migrations/001_init.sql`): `assignment`, `state_transition`, `model_call`.
+Built so far: `assignment`, `state_transition`, `model_call` (001); candidate, assessment, brief, question, hypothesis (002); research runs, tasks, tool calls, sources, archived documents, evidence (003).
 
 To be added with the increment that first needs them:
 
@@ -124,10 +126,10 @@ To be added with the increment that first needs them:
 |---|---|---|
 | `candidate`, `assessment` | A subject and its §9.2 assessment with the decision and its reason | 2 |
 | `brief` (versioned), `question`, `hypothesis` | §10.1 | 2 |
-| `task`, `tool_call` | Loop iterations and what each tool did | 3 |
-| `source`, `source_document` | §11.2 metadata; archived copy with hash and fetch time | 3 |
+| `research_run`, `task`, `tool_call` | Loop runs, iterations and what each tool did | 3 (built) |
+| `source`, `source_document` | §11.2 metadata; archived copy with hash and fetch time | 3 (built) |
 | `claim` | Text, epistemic class (§15.2), verification status, limitation, dependencies | 4 |
-| `evidence` | Claim, source document or News Radar statement id, locator, quote, stance | 3–4 |
+| `evidence` | Source document or News Radar record, locator, quote, stance; question and hypothesis now, claim in 4 | 3 (built), 4 |
 | `calculation` | Inputs, formula, result | 4 |
 | `story`, `story_version`, `story_claim` | Article, its versions, sentence-to-claim map | 5 |
 | `review`, `review_finding`, `human_action` | §17 outcome, findings, approvals | 5 |
@@ -219,7 +221,7 @@ Component by component (§28.4), each with fixed cases under `skills/<name>/case
 | 0 | Technical discovery | This document, for review |
 | 1 | Skeleton: migrations, model interface with call log, `RadarClient` and adapter, assignments and state, CLI | Built; 15 tests pass |
 | 2 | Assess and plan: `journalist assess`, `plan`; editorial policy v0; first two skills | Built with a fake model; not yet run against a real one |
-| 3 | Research loop, source archive, evidence | Next |
+| 3 | Research loop, source archive, evidence | Built with a fake model and fake search; not yet run against a real one |
 | 4 | Claims, analysis, deterministic checks | |
 | 5 | Draft, review, approval, correction | |
 | 6 | Evaluation and decision gate before REST/MCP and the workspace GUI | |

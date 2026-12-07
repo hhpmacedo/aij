@@ -1,0 +1,16 @@
+name: research-step
+version: "0.1.0"
+purpose: >
+  One step of the research loop (PRD §11.3): read what the last tool returned, record evidence with literal quotes,
+  update questions and hypotheses, note source metadata (PRD §11.2), and choose the next action or stop (PRD §11.4).
+  Code checks every quote against the archived text, enforces the budget and executes the action.
+stage: research
+tools: [radar_search, radar_item, radar_contracts, radar_contract, web_search, fetch, read]
+output_language: pt-PT
+quality_criteria:
+  - Cada evidência é uma citação literal do documento, curta, e diz só o que o documento diz.
+  - Uma pergunta só passa a answered quando a evidência registada a responde; unanswerable quando se procurou e a informação não é pública.
+  - Fontes que repetem a mesma origem não contam como confirmação independente.
+  - Documentos oficiais primeiro; a imprensa é pista e contexto.
+  - Cada ação tem um motivo ligado a uma pergunta em aberto; não se repetem pesquisas já feitas.
+  - Pára quando continuar já não acrescenta, ou quando a resposta exige contactar pessoas.

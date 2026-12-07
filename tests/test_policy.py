@@ -29,6 +29,7 @@ def test_gates_fall_back_until_met():
 def test_closed_is_never_the_default_outcome():
     p = pol.load_policy()
     assert "closed" not in {p.next_state(d) for d in pol.DECISIONS}
+    assert "closed" not in {p.research_next_state(r) for r in pol.STOP_REASONS}
 
 
 @pytest.mark.parametrize("mutate", [
@@ -37,6 +38,11 @@ def test_closed_is_never_the_default_outcome():
     lambda d: d["assessment"]["gates"]["investigate"]["min_scores"].update(charisma=1),
     lambda d: d["assessment"]["route_to_human_on"].append("unknown_trigger"),
     lambda d: d["budget"].update(max_cost_usd="0"),
+    lambda d: d["research"]["next_state"].pop("editorial_risk"),
+    lambda d: d["research"]["next_state"].update(questions_resolved="publishing"),
+    lambda d: d["research"].update(max_cost_share=1.5),
+    lambda d: d["research"].update(stall_iterations=0),
+    lambda d: d["stages"].pop("search"),
 ])
 def test_bad_policy_is_rejected(tmp_path, mutate):
     data = yaml.safe_load(pol.POLICY_PATH.read_text())

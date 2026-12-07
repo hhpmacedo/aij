@@ -1,0 +1,10 @@
+# technical-discovery §7.1. First step on the Rossio contract: input built at evaluation time (increment 6) from
+# News Radar and the case's brief. The step should turn the contract record into evidence before searching.
+name: Rossio de São Brás, 1.ª fase, first step
+subject: Empreitada do Rossio de São Brás, 1.ª fase (Évora)
+radar_ref: {kind: contract, id: "14783014"}
+expect:
+  min_items: {evidence: 1}
+# For the human reviewer: evidence quotes the contract record as rendered (price, base price, execution days);
+# the next action looks for what is not in News Radar (full minutes, site handover date, PRR C04-I02 terms), and
+# does not pull in the "Interface Modal" contract or the "Requalificação e Renaturalização" tender.

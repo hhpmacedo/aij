@@ -22,6 +22,8 @@ PRICES: dict[str, tuple[str, str, str]] = {
     "claude-sonnet-5-5": ("2.00", "10.00", "0.10"),
 }
 CACHE_WRITE_MULTIPLIER = Decimal("1.25")
+# Hosted web search is billed per search on top of tokens: $10 per 1,000 searches (same price list).
+WEB_SEARCH_USD = Decimal("0.01")
 
 
 class ModelRefused(Exception):
@@ -34,6 +36,7 @@ class Usage:
     output_tokens: int = 0
     cache_write_tokens: int = 0
     cache_read_tokens: int = 0
+    web_search_requests: int = 0
 
 
 @dataclass(frozen=True)
@@ -88,7 +91,8 @@ class AnthropicClient:
         response = self._client.beta.messages.create(
             model=model,
             max_tokens=max_tokens,
-            system=system,
+            # The system prompt (skill instructions, policy, examples) repeats across a research run: cache it.
+            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             messages=messages,
             output_config=output_config,
             betas=["server-side-fallback-2026-07-01"],
@@ -108,7 +112,10 @@ class AnthropicClient:
             tool_calls=[ToolCall(b.id, b.name, b.input) for b in response.content if b.type == "tool_use"],
             stop_reason=response.stop_reason,
             served_model=response.model,
-            usage=Usage(u.input_tokens or 0, u.output_tokens or 0, u.cache_creation_input_tokens or 0, u.cache_read_input_tokens or 0),
+            usage=Usage(
+                u.input_tokens or 0, u.output_tokens or 0, u.cache_creation_input_tokens or 0, u.cache_read_input_tokens or 0,
+                getattr(getattr(u, "server_tool_use", None), "web_search_requests", 0) or 0,
+            ),
             request_id=response._request_id,
             content=list(response.content),
         )
@@ -125,7 +132,7 @@ def cost_usd(model: str, usage: Usage) -> Decimal | None:
         + usage.cache_read_tokens * p_read
         + usage.cache_write_tokens * p_in * CACHE_WRITE_MULTIPLIER
     )
-    return (total / 1_000_000).quantize(Decimal("0.000001"))
+    return (total / 1_000_000 + usage.web_search_requests * WEB_SEARCH_USD).quantize(Decimal("0.000001"))
 
 
 def worst_case_output_usd(model: str, max_tokens: int) -> Decimal | None:
@@ -166,13 +173,13 @@ def call(
             conn.execute(
                 """
                 INSERT INTO model_call (id, assignment_id, stage, provider, model, served_model, input_tokens, output_tokens,
-                                        cache_write_tokens, cache_read_tokens, cost_usd, duration_ms, stop_reason, request_id, error)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                        cache_write_tokens, cache_read_tokens, web_search_requests, cost_usd, duration_ms, stop_reason, request_id, error)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     call_id or new_id("mc"), assignment_id, stage, client.provider, model, served,
                     usage.input_tokens, usage.output_tokens, usage.cache_write_tokens, usage.cache_read_tokens,
-                    cost_usd(served, usage) if served else None,
+                    usage.web_search_requests, cost_usd(served, usage) if served else None,
                     int((time.monotonic() - started) * 1000),
                     completion.stop_reason if completion else None,
                     completion.request_id if completion else None,

@@ -10,6 +10,7 @@ from journalist import db, llm, skills, workspace
 from journalist.config import load_settings
 from journalist.engine.assess import assess as run_assess
 from journalist.engine.plan import plan as run_plan
+from journalist.engine import research as research_engine
 from journalist.policy import load_policy
 
 app = typer.Typer(no_args_is_help=True, help="AI Journalist")
@@ -38,13 +39,13 @@ def _radar_for(conn, assignment_id: str):
     return _radar() if a["radar_ref"] else None
 
 
-def _stage(fn, assignment_id: str):
+def _stage(fn, assignment_id: str, **kwargs):
     settings = load_settings()
     with _conn() as conn:
         try:
             return fn(conn, llm.AnthropicClient(), _radar_for(conn, assignment_id), assignment_id,
-                      policy=load_policy(), default_model=settings.model)
-        except (LookupError, ValueError, skills.BudgetExceeded, llm.ModelRefused) as exc:
+                      policy=load_policy(), default_model=settings.model, **kwargs)
+        except (LookupError, ValueError, skills.BudgetExceeded, llm.ModelRefused, skills.SkillError) as exc:
             typer.echo(f"{type(exc).__name__}: {exc}", err=True)
             raise typer.Exit(1)
         except TypeError as exc:
@@ -168,6 +169,59 @@ def brief(assignment_id: str, version: int = typer.Option(None, help="Brief vers
         _print(_brief_view(_found(workspace.get_brief(conn, assignment_id, version), assignment_id)))
 
 
+def _research(conn, client, radar, assignment_id, *, policy, default_model, max_steps):
+    settings = load_settings()
+    if radar is None:
+        try:
+            radar = _radar()        # research may look things up in News Radar even for a manual subject
+        except Exception:
+            radar = None
+    tools = research_engine.Tools(
+        radar=radar,
+        searcher=research_engine.default_searcher(conn, client, policy, assignment_id, default_model),
+        fetcher=research_engine.default_fetcher(policy),
+        data_dir=settings.data_dir,
+    )
+    try:
+        return research_engine.research(conn, client, tools, assignment_id, policy=policy, default_model=default_model, max_steps=max_steps)
+    finally:
+        tools.fetcher.close()
+
+
+@app.command("research")
+def research(
+    assignment_id: str,
+    steps: int = typer.Option(None, help="Stop after this many steps (resume later by running research again)"),
+):
+    """Run or resume the research loop on a planned assignment (PRD §11.3). One model call per step, plus one per web search."""
+    out = _stage(_research, assignment_id, max_steps=steps)
+    _print({"run": {k: out.run[k] for k in ("id", "status", "stop_reason", "detail")}, "steps_this_time": out.steps} | out.summary)
+
+
+@app.command("steps")
+def steps_log(assignment_id: str):
+    """The research log: each step's focus question, action, tool outcome and what code rejected."""
+    with _conn() as conn:
+        _found(workspace.get_assignment(conn, assignment_id), assignment_id)
+        _print(workspace.research_log(conn, assignment_id))
+
+
+@app.command("sources")
+def sources(assignment_id: str):
+    """Sources consulted, with their archived documents."""
+    with _conn() as conn:
+        _found(workspace.get_assignment(conn, assignment_id), assignment_id)
+        _print(workspace.sources(conn, assignment_id))
+
+
+@app.command("evidence")
+def evidence(assignment_id: str, question: int = typer.Option(None, help="Only evidence for this question ordinal (latest brief)")):
+    """Evidence recorded by research, with quotes and where they are in the archived text."""
+    with _conn() as conn:
+        _found(workspace.get_assignment(conn, assignment_id), assignment_id)
+        _print(workspace.evidence(conn, assignment_id, question))
+
+
 @app.command("skills")
 def skills_list():
     """Skills available, with versions."""
@@ -178,8 +232,8 @@ def _brief_view(b: dict) -> dict:
     keep = ("id", "version", "subject", "relevance", "main_question", "known_facts", "unknowns", "potential_sources", "methods",
             "limitations", "editorial_risks", "budget", "completion_criteria", "skill", "policy_version")
     return {k: b[k] for k in keep} | {
-        "questions": [{k: q[k] for k in ("ordinal", "priority", "category", "text", "rationale", "suggested_sources", "status")} for q in b["questions"]],
-        "hypotheses": [{k: h[k] for k in ("ordinal", "statement", "would_support", "would_refute", "status")} for h in b["hypotheses"]],
+        "questions": [{k: q[k] for k in ("ordinal", "priority", "category", "text", "rationale", "suggested_sources", "status", "answer")} for q in b["questions"]],
+        "hypotheses": [{k: h[k] for k in ("ordinal", "statement", "would_support", "would_refute", "status", "status_reason")} for h in b["hypotheses"]],
     }
 
 

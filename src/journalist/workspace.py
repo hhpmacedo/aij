@@ -102,3 +102,55 @@ def get_brief(conn: psycopg.Connection, assignment_id: str, version: int | None 
     brief["questions"] = conn.execute("SELECT * FROM question WHERE brief_id = %s ORDER BY ordinal", (brief["id"],)).fetchall()
     brief["hypotheses"] = conn.execute("SELECT * FROM hypothesis WHERE brief_id = %s ORDER BY ordinal", (brief["id"],)).fetchall()
     return brief
+
+
+# --- Research: steps, sources, evidence (increment 3) ----------------------------------------------------
+
+
+def research_log(conn: psycopg.Connection, assignment_id: str) -> list[dict]:
+    return conn.execute(
+        """
+        SELECT t.ordinal, t.run_id, q.ordinal AS focus_question, t.action->>'tool' AS tool, t.action->'args' AS args,
+               t.action->>'rationale' AS rationale, t.action->>'stop_reason' AS stop_reason, t.progress,
+               jsonb_array_length(t.rejected) AS rejected, t.rejected AS rejected_detail,
+               c.status AS tool_status, c.error AS tool_error, m.cost_usd
+        FROM task t
+        LEFT JOIN question q ON q.id = t.question_id
+        LEFT JOIN tool_call c ON c.task_id = t.id
+        LEFT JOIN model_call m ON m.id = t.model_call_id
+        WHERE t.assignment_id = %s ORDER BY t.ordinal
+        """,
+        (assignment_id,),
+    ).fetchall()
+
+
+def sources(conn: psycopg.Connection, assignment_id: str) -> list[dict]:
+    rows = conn.execute("SELECT * FROM source WHERE assignment_id = %s ORDER BY created_at, id", (assignment_id,)).fetchall()
+    for r in rows:
+        r["documents"] = conn.execute(
+            """
+            SELECT id, sha256, content_type, bytes, final_url, fetched_at, extractor, length(text) AS text_chars
+            FROM source_document WHERE source_id = %s ORDER BY fetched_at
+            """,
+            (r["id"],),
+        ).fetchall()
+    return rows
+
+
+def evidence(conn: psycopg.Connection, assignment_id: str, question: int | None = None) -> list[dict]:
+    """Evidence with its question and hypothesis ordinals; `question` filters by ordinal in the latest brief."""
+    brief = get_brief(conn, assignment_id)
+    return conn.execute(
+        """
+        SELECT e.id, q.ordinal AS question, h.ordinal AS hypothesis, e.stance, e.quote, e.note,
+               coalesce(e.radar_ref, 'doc:' || e.source_document_id) AS ref, s.url, e.locator, e.created_at
+        FROM evidence e
+        LEFT JOIN question q ON q.id = e.question_id
+        LEFT JOIN hypothesis h ON h.id = e.hypothesis_id
+        LEFT JOIN source_document d ON d.id = e.source_document_id
+        LEFT JOIN source s ON s.id = d.source_id
+        WHERE e.assignment_id = %(a)s AND (%(q)s::int IS NULL OR (q.ordinal = %(q)s AND q.brief_id = %(b)s))
+        ORDER BY e.created_at, e.id
+        """,
+        {"a": assignment_id, "q": question, "b": brief["id"] if brief else None},
+    ).fetchall()
