@@ -1,0 +1,18 @@
+name: research-planning
+version: "0.1.0"
+purpose: >
+  Turn an assessed subject into a research brief (PRD §10.1): main question, known facts with their sources,
+  unknowns, hypotheses, prioritised questions (PRD §10.2), sources to try, methods, limitations, risks and
+  completion criteria. The budget is set by code from the policy, not chosen here.
+stage: plan
+tools: []          # plans from what is known; research starts in increment 3
+output_language: pt-PT
+quality_criteria:
+  - A pergunta principal é uma só e pode ser respondida com evidência.
+  - Cada facto conhecido cita as refs dos documentos de entrada que o sustentam; o resto vai para desconhecidos.
+  - As perguntas acrescentam valor informativo; não se incluem perguntas genéricas só para cobrir a lista.
+  - Há pelo menos uma pergunta do tipo disconfirming, que poderia mudar a interpretação.
+  - As hipóteses dizem o que as confirmaria e o que as refutaria.
+  - As fontes sugeridas são públicas e acessíveis sem contactar pessoas.
+  - O plano cabe no orçamento indicado.
+  - Os critérios de conclusão permitem terminar sem artigo quando a evidência não chega.

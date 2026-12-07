@@ -1,0 +1,47 @@
+from decimal import Decimal
+
+import pytest
+import yaml
+
+from journalist import policy as pol
+
+
+def test_shipped_policy_loads():
+    p = pol.load_policy()
+    assert p.version
+    assert p.max_cost_usd == Decimal("5.00")
+    assert p.stage("plan").max_tokens > 0
+    assert "named_company_contract_change" in p.triggers
+    assert "assessment" not in p.for_prompt()   # code-enforced rules are not shown to the model
+
+
+def test_gates_fall_back_until_met():
+    p = pol.load_policy()
+    s = dict.fromkeys(pol.DIMENSIONS, 2)
+    assert p.apply_gates("factual_news", s) == ("factual_news", [])
+    decision, why = p.apply_gates("factual_news", s | {"evidence": 0})
+    assert decision == "investigate" and why == ["factual_news -> investigate: evidence 0 < 2"]
+    decision, why = p.apply_gates("factual_news", s | {"evidence": 0, "investigative_value": 1})
+    assert decision == "monitor" and len(why) == 2
+    assert p.apply_gates("archive", dict.fromkeys(pol.DIMENSIONS, 0)) == ("archive", [])
+
+
+def test_closed_is_never_the_default_outcome():
+    p = pol.load_policy()
+    assert "closed" not in {p.next_state(d) for d in pol.DECISIONS}
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda d: d["assessment"]["next_state"].pop("archive"),
+    lambda d: d["assessment"]["next_state"].update(archive="gone"),
+    lambda d: d["assessment"]["gates"]["investigate"]["min_scores"].update(charisma=1),
+    lambda d: d["assessment"]["route_to_human_on"].append("unknown_trigger"),
+    lambda d: d["budget"].update(max_cost_usd="0"),
+])
+def test_bad_policy_is_rejected(tmp_path, mutate):
+    data = yaml.safe_load(pol.POLICY_PATH.read_text())
+    mutate(data)
+    path = tmp_path / "policy.yaml"
+    path.write_text(yaml.safe_dump(data, allow_unicode=True))
+    with pytest.raises(pol.PolicyError):
+        pol.load_policy(path)

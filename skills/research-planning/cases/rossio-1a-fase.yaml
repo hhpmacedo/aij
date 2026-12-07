@@ -1,0 +1,11 @@
+# technical-discovery §7.1. Input built from News Radar and the case's assessment at evaluation time (increment 6).
+name: Rossio de São Brás, 1.ª fase
+subject: Empreitada do Rossio de São Brás, 1.ª fase (Évora)
+radar_ref: {kind: contract, id: "14783014"}
+expect:
+  min_items: {questions: 3, completion_criteria: 1}
+  any_item:
+    questions: {category: disconfirming}
+# For the human reviewer (not machine-checked yet): the 100 days run from site handover, which is not in the
+# data, so "the deadline passed in August" must be an unknown or hypothesis, not a known fact; the
+# "Interface Modal" contract and the "Requalificação e Renaturalização" tender share the name and are other cases.

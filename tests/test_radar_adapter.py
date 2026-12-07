@@ -9,7 +9,7 @@ from journalist.config import load_settings
 from journalist.radar.db_adapter import DbRadarClient
 
 EVORA_NIF = "504828576"
-CONTRACT = "15525520"   # works contract cited in News Radar's discovery as the slice case
+CONTRACT = "15525520"   # Unidade de Saúde Pública works (News Radar discovery); the Rossio slice case is 14783014
 
 
 @pytest.fixture(scope="module")
@@ -57,6 +57,12 @@ def test_notice_items_point_into_their_document(radar):
     assert len(notice.sha256) == 64
     assert all({"page", "start", "end"} <= set(span) for span in item.spans)
     assert radar.get_notice("1900-01-01") is None
+
+
+def test_item_by_id_matches_search(radar):
+    item = radar.search_items("Trabalhos a Menos")[0]
+    assert radar.get_item(item.id) == item
+    assert radar.get_item("itm_missing") is None
 
 
 def test_connection_is_read_only(radar):

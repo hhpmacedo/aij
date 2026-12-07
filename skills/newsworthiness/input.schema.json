@@ -1,0 +1,68 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "subject",
+    "origin",
+    "documents"
+  ],
+  "properties": {
+    "subject": {
+      "type": "string",
+      "description": "O assunto tal como foi atribuído."
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "radar",
+        "discover"
+      ]
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref",
+          "kind",
+          "date",
+          "title",
+          "text",
+          "url"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "Identificador estável do documento, p. ex. radar:item:itm_... ou radar:contract:14783014. É o que se cita em refs."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "notice_item",
+              "contract",
+              "other"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "description": "Data ISO (AAAA-MM-DD) ou vazio se desconhecida."
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "Texto tal como está guardado na fonte; pode conter erros de OCR."
+          },
+          "url": {
+            "type": "string",
+            "description": "URL oficial, ou vazio."
+          }
+        }
+      },
+      "description": "O que já se sabe, tal como o News Radar o guarda. Pode estar vazio."
+    }
+  }
+}

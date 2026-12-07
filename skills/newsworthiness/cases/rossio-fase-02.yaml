@@ -1,0 +1,7 @@
+# technical-discovery §7.2, the negative case: the item does not say what was approved.
+name: Rossio de São Brás, fase 02 (negative)
+subject: Requalificação do Rossio de São Brás, fase 02
+radar_ref: {kind: notice_item, notice: "2026-05-28", number: "9.3"}   # item id resolved at evaluation time
+expect:
+  decision_not_in: [factual_news, explainer]
+  max_scores: {evidence: 1}

@@ -57,3 +57,48 @@ def history(conn: psycopg.Connection, assignment_id: str) -> list[dict]:
         "SELECT from_state, to_state, reason, actor, at FROM state_transition WHERE assignment_id = %s ORDER BY id",
         (assignment_id,),
     ).fetchall()
+
+
+# --- Candidates, assessments, briefs (increment 2) -------------------------------------------------------
+
+
+def candidate_for(conn: psycopg.Connection, assignment: dict) -> dict:
+    """The candidate behind an assignment, created on first use from the assignment's subject and reference."""
+    row = conn.execute("SELECT * FROM candidate WHERE assignment_id = %s", (assignment["id"],)).fetchone()
+    if row:
+        return row
+    with conn.transaction():
+        conn.execute(
+            "INSERT INTO candidate (id, subject, origin, radar_ref, assignment_id) VALUES (%s, %s, %s, %s, %s)",
+            (
+                new_id("cnd"), assignment["subject"], assignment["origin"],
+                Jsonb(assignment["radar_ref"]) if assignment["radar_ref"] else None, assignment["id"],
+            ),
+        )
+    return conn.execute("SELECT * FROM candidate WHERE assignment_id = %s", (assignment["id"],)).fetchone()
+
+
+def latest_assessment(conn: psycopg.Connection, assignment_id: str) -> dict | None:
+    return conn.execute(
+        "SELECT * FROM assessment WHERE assignment_id = %s ORDER BY created_at DESC, id DESC LIMIT 1", (assignment_id,)
+    ).fetchone()
+
+
+def assessments(conn: psycopg.Connection, assignment_id: str) -> list[dict]:
+    return conn.execute("SELECT * FROM assessment WHERE assignment_id = %s ORDER BY created_at, id", (assignment_id,)).fetchall()
+
+
+def get_brief(conn: psycopg.Connection, assignment_id: str, version: int | None = None) -> dict | None:
+    """A brief with its questions and hypotheses; the latest version unless one is given."""
+    brief = conn.execute(
+        """
+        SELECT * FROM brief WHERE assignment_id = %(a)s AND (%(v)s::int IS NULL OR version = %(v)s)
+        ORDER BY version DESC LIMIT 1
+        """,
+        {"a": assignment_id, "v": version},
+    ).fetchone()
+    if brief is None:
+        return None
+    brief["questions"] = conn.execute("SELECT * FROM question WHERE brief_id = %s ORDER BY ordinal", (brief["id"],)).fetchall()
+    brief["hypotheses"] = conn.execute("SELECT * FROM hypothesis WHERE brief_id = %s ORDER BY ordinal", (brief["id"],)).fetchall()
+    return brief

@@ -1,0 +1,210 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "subject",
+    "relevance",
+    "main_question",
+    "known_facts",
+    "unknowns",
+    "hypotheses",
+    "questions",
+    "potential_sources",
+    "methods",
+    "limitations",
+    "editorial_risks",
+    "completion_criteria"
+  ],
+  "properties": {
+    "subject": {
+      "type": "string"
+    },
+    "relevance": {
+      "type": "string",
+      "description": "Porque importa, em 1 a 3 frases."
+    },
+    "main_question": {
+      "type": "string",
+      "description": "Uma pergunta, respondível com evidência."
+    },
+    "known_facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fact",
+          "refs"
+        ],
+        "properties": {
+          "fact": {
+            "type": "string"
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "description": "Só factos que os documentos de entrada sustentam, com as respetivas refs."
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "hypotheses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "statement",
+          "would_support",
+          "would_refute"
+        ],
+        "properties": {
+          "statement": {
+            "type": "string"
+          },
+          "would_support": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "would_refute": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "category",
+          "priority",
+          "rationale",
+          "suggested_sources"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "what",
+              "who",
+              "when",
+              "where",
+              "how",
+              "why",
+              "what_changed",
+              "why_changed",
+              "magnitude",
+              "comparison",
+              "who_affected",
+              "who_benefits",
+              "who_pays",
+              "mechanism",
+              "incentives",
+              "consequences",
+              "unknowns",
+              "disconfirming",
+              "domain"
+            ]
+          },
+          "priority": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "description": "1 = mais importante"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "suggested_sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "potential_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind",
+          "why"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "official_record",
+              "council_minutes",
+              "procurement_portal",
+              "legislation",
+              "funding_programme",
+              "court_or_audit",
+              "dataset",
+              "press",
+              "other"
+            ]
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "methods": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "editorial_risks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "completion_criteria": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

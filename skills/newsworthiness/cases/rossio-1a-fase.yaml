@@ -1,0 +1,10 @@
+# technical-discovery §7.1. The input is built from News Radar at evaluation time (increment 6) by the same
+# code `journalist assess` uses, so the case tests what the skill really sees.
+name: Rossio de São Brás, 1.ª fase
+subject: Empreitada do Rossio de São Brás, 1.ª fase (Évora)
+radar_ref: {kind: contract, id: "14783014"}
+expect:
+  decision_in: [investigate]
+  min_scores: {public_interest: 2, investigative_value: 2}
+  includes:
+    human_review_triggers: [named_company_contract_change]

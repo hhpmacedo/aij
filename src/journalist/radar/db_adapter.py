@@ -33,6 +33,12 @@ class DbRadarClient:
             for r in queries.search_items(self._conn, text)
         ]
 
+    def get_item(self, item_id: str) -> NoticeItem | None:
+        """One notice item by id. `radar.queries` has no lookup by item id, so the item's notice is found here."""
+        row = self._conn.execute("SELECT document_version_id FROM document_item WHERE id = %s", (item_id,)).fetchone()
+        notice = self.get_notice(row["document_version_id"]) if row else None
+        return next((i for i in notice.items if i.id == item_id), None) if notice else None
+
     def get_notice(self, ref: str) -> Notice | None:
         """`ref` is a meeting date (YYYY-MM-DD) or a document version id. The first match is returned."""
         found = queries.notice_items(self._conn, ref)

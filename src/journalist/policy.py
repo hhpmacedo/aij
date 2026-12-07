@@ -1,0 +1,107 @@
+"""The editorial policy (PRD §19): a versioned YAML file, loaded once and checked for the parts code enforces."""
+
+from dataclasses import dataclass
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from journalist.workspace import STATES
+
+POLICY_PATH = Path(__file__).resolve().parents[2] / "policy" / "editorial-policy.yaml"
+
+DECISIONS = ("factual_news", "investigate", "explainer", "monitor", "aggregate", "route_to_human", "archive", "do_not_proceed")
+DIMENSIONS = (
+    "public_interest", "impact", "novelty", "timeliness", "proximity",
+    "explanatory_value", "investigative_value", "added_value", "evidence", "feasibility",
+)
+
+
+class PolicyError(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Stage:
+    model: str | None
+    effort: str
+    max_tokens: int
+
+
+@dataclass(frozen=True)
+class Policy:
+    version: str
+    data: dict[str, Any]          # the whole file, for skills to read
+
+    @property
+    def triggers(self) -> dict[str, str]:
+        return self.data["autonomy"]["mandatory_human_review"]
+
+    @property
+    def max_cost_usd(self) -> Decimal:
+        return Decimal(str(self.data["budget"]["max_cost_usd"]))
+
+    def stage(self, name: str) -> Stage:
+        s = self.data["stages"][name]
+        return Stage(model=s.get("model"), effort=s["effort"], max_tokens=int(s["max_tokens"]))
+
+    def apply_gates(self, decision: str, scores: dict[str, int]) -> tuple[str, list[str]]:
+        """The decision after the policy's minimum-score gates, and one line per change made."""
+        gates = self.data["assessment"]["gates"]
+        adjustments: list[str] = []
+        seen = set()
+        while decision in gates and decision not in seen:
+            seen.add(decision)
+            short = {d: (scores.get(d, 0), m) for d, m in gates[decision]["min_scores"].items() if scores.get(d, 0) < m}
+            if not short:
+                break
+            fallback = gates[decision]["fallback"]
+            detail = ", ".join(f"{d} {got} < {need}" for d, (got, need) in short.items())
+            adjustments.append(f"{decision} -> {fallback}: {detail}")
+            decision = fallback
+        return decision, adjustments
+
+    def next_state(self, decision: str) -> str:
+        return self.data["assessment"]["next_state"][decision]
+
+    def plannable(self, decision: str) -> bool:
+        return decision in self.data["assessment"]["plannable"]
+
+    def for_prompt(self) -> dict[str, Any]:
+        """The parts of the policy a skill should reason with; the code-enforced sections stay out."""
+        keys = (
+            "version", "mission", "domains", "audiences", "public_interest_criteria", "judge_public_interest_apart_from_audience",
+            "sources", "verification", "independence", "contraditorio", "autonomy", "publication",
+        )
+        return {k: self.data[k] for k in keys if k in self.data}
+
+
+def load_policy(path: Path = POLICY_PATH) -> Policy:
+    data = yaml.safe_load(path.read_text())
+    _check(data)
+    return Policy(version=str(data["version"]), data=data)
+
+
+def _check(data: dict) -> None:
+    for key in ("version", "autonomy", "assessment", "planning", "budget", "stages"):
+        if key not in data:
+            raise PolicyError(f"policy is missing {key}")
+    a = data["assessment"]
+    if set(a["next_state"]) != set(DECISIONS):
+        raise PolicyError(f"assessment.next_state must map exactly {DECISIONS}")
+    bad = {d: s for d, s in a["next_state"].items() if s not in STATES}
+    if bad:
+        raise PolicyError(f"assessment.next_state names unknown states {bad}")
+    for decision, gate in a["gates"].items():
+        if decision not in DECISIONS or gate["fallback"] not in DECISIONS:
+            raise PolicyError(f"assessment.gates.{decision}: unknown decision")
+        if set(gate["min_scores"]) - set(DIMENSIONS):
+            raise PolicyError(f"assessment.gates.{decision}: unknown dimension")
+    if set(a["plannable"]) - set(DECISIONS) or set(a["route_to_human_on"]) - set(data["autonomy"]["mandatory_human_review"]):
+        raise PolicyError("assessment.plannable or route_to_human_on names something unknown")
+    if Decimal(str(data["budget"]["max_cost_usd"])) <= 0:
+        raise PolicyError("budget.max_cost_usd must be positive")
+    for name in ("assess", "plan"):
+        if name not in data["stages"]:
+            raise PolicyError(f"stages.{name} missing")
