@@ -9,7 +9,7 @@ from journalist.config import load_settings
 from journalist.radar.db_adapter import DbRadarClient
 
 EVORA_NIF = "504828576"
-CONTRACT = "15525520"   # works contract cited in News Radar's discovery as the slice case
+CONTRACT = "15525520"   # Unidade de Saúde Pública works (News Radar discovery); the Rossio slice case is 14783014
 
 
 @pytest.fixture(scope="module")
