@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: journalist
+          POSTGRES_PASSWORD: journalist
+          POSTGRES_DB: journalist
+        ports:
+          - 54330:5432
+        options: >-
+          --health-cmd "pg_isready -U journalist"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      AIJ_DATABASE_URL: postgresql://journalist:journalist@localhost:54330/journalist
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      # News Radar is a path dependency (../newradar) and is not checked out here.
+      # Its contract tests need a live News Radar database, so they run locally only.
+      - run: uv sync --frozen --no-install-package radar
+      - run: uv run --no-sync pytest -q -rs --ignore=tests/test_radar_adapter.py
