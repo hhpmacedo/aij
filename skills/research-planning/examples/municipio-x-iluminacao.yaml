@@ -1,0 +1,70 @@
+# Illustrative only: Município X and its documents are invented.
+input:
+  subject: Contrato de iluminação pública do Município X
+  assessment:
+    decision: investigate
+    reason: >
+      O contrato é relevante e a prorrogação de 90 dias é informação nova. Os documentos não dizem porque foi
+      prorrogado nem se há custos adicionais.
+    scores:
+      public_interest: {score: 3, reason: "Contrato de 1,2 milhões de euros pago com dinheiro público."}
+      impact: {score: 2, reason: "Afeta a iluminação de todo o concelho."}
+      novelty: {score: 2, reason: "Prorrogação recente, ausente do registo do contrato."}
+      timeliness: {score: 2, reason: "Aprovada este mês."}
+      proximity: {score: 3, reason: "Nos domínios da política."}
+      explanatory_value: {score: 1, reason: "Pouco a explicar além do caso."}
+      investigative_value: {score: 2, reason: "Causa e custos por esclarecer."}
+      added_value: {score: 2, reason: "Cronologia não publicada."}
+      evidence: {score: 2, reason: "Documentos oficiais sem causa nem valores."}
+      feasibility: {score: 2, reason: "Atas e portal de contratação disponíveis."}
+    open_questions: ["Qual a causa da prorrogação?", "Houve custos adicionais?"]
+    human_review_triggers: [named_company_contract_change]
+  documents:
+    - ref: radar:item:itm_exemplo01
+      kind: notice_item
+      date: "2026-03-10"
+      title: Reunião ordinária, ponto 4.2
+      text: Aprovação da prorrogação do prazo de execução da empreitada de substituição de luminárias por mais 90 dias. Aprovada por maioria.
+      url: https://exemplo.invalid/atas/2026-03-10.pdf
+    - ref: radar:contract:99999999
+      kind: contract
+      date: "2025-09-01"
+      title: Substituição de luminárias LED
+      text: |
+        contract_price: 1200000.00
+        base_price: 1500000.00
+        execution_days: 180
+        AWARDED_TO: Empresa Exemplo, Lda. (documented)
+      url: https://exemplo.invalid/base/99999999
+  budget: {max_cost_usd: "5.00", remaining_cost_usd: "4.95", max_iterations: 30, max_tool_calls: 60, min_questions: 3, max_questions: 12}
+  previous_brief: null
+output:
+  subject: Contrato de iluminação pública do Município X
+  relevance: Um contrato de 1,2 milhões de euros foi prorrogado em metade do prazo inicial sem causa pública conhecida.
+  main_question: Porque foi prorrogada em 90 dias a substituição de luminárias e com que custos para o município?
+  known_facts:
+    - {fact: "O contrato foi celebrado por 1 200 000,00 euros, com preço base de 1 500 000,00 euros.", refs: [radar:contract:99999999]}
+    - {fact: "O prazo de execução contratado é de 180 dias.", refs: [radar:contract:99999999]}
+    - {fact: "A câmara aprovou em 10 de março de 2026 uma prorrogação de 90 dias.", refs: [radar:item:itm_exemplo01]}
+  unknowns:
+    - Data de consignação, a partir da qual conta o prazo.
+    - Causa da prorrogação.
+    - Existência de trabalhos complementares, a menos ou revisão de preços.
+  hypotheses:
+    - statement: A prorrogação resulta de atraso no fornecimento de material.
+      would_support: [Ata completa ou informação técnica que o refira]
+      would_refute: [Ata que indique outra causa, como alteração do projeto]
+  questions:
+    - {text: "Que causa consta da proposta de prorrogação?", category: why_changed, priority: 1, rationale: "É a pergunta principal.", suggested_sources: [Ata completa da reunião de 10 de março]}
+    - {text: "Houve alterações ao preço contratual?", category: magnitude, priority: 1, rationale: "Determina o custo para o município.", suggested_sources: [Portal BASE, Deliberações seguintes]}
+    - {text: "Em que data foi consignada a obra?", category: when, priority: 2, rationale: "Sem ela não se sabe se o prazo já tinha terminado.", suggested_sources: [Auto de consignação, Atas]}
+    - {text: "Há documentos que mostrem que o prazo inicial foi cumprido nas partes já executadas?", category: disconfirming, priority: 3, rationale: "Pode mostrar que o atraso é parcial.", suggested_sources: [Relatórios de execução]}
+  potential_sources:
+    - {name: Ata completa da reunião de 10 de março de 2026, kind: council_minutes, why: "Pode conter a proposta e a sua fundamentação."}
+    - {name: Portal BASE, kind: procurement_portal, why: "Regista modificações contratuais publicadas."}
+  methods: [Cronologia documentada das decisões, Comparação do prazo contratado com o prazo efetivo]
+  limitations: ["A data de consignação pode não ser pública; nesse caso só um pedido de informação a responde."]
+  editorial_risks: ["Apresentar atraso como irregularidade sem evidência."]
+  completion_criteria:
+    - Causa e custos da prorrogação documentados, ou confirmado que não são públicos.
+    - Parar sem artigo se nenhuma fonte pública acrescentar informação aos documentos iniciais.

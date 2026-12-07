@@ -1,0 +1,305 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scores",
+    "decision",
+    "reason",
+    "evidence_refs",
+    "open_questions",
+    "human_review_triggers",
+    "aggregate_with"
+  ],
+  "properties": {
+    "scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "public_interest",
+        "impact",
+        "novelty",
+        "timeliness",
+        "proximity",
+        "explanatory_value",
+        "investigative_value",
+        "added_value",
+        "evidence",
+        "feasibility"
+      ],
+      "properties": {
+        "public_interest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "reason"
+          ],
+          "properties": {
+            "score": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "impact": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "reason"
+          ],
+          "properties": {
+            "score": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "novelty": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "reason"
+          ],
+          "properties": {
+            "score": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "timeliness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "reason"
+          ],
+          "properties": {
+            "score": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "proximity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "reason"
+          ],
+          "properties": {
+            "score": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "explanatory_value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "reason"
+          ],
+          "properties": {
+            "score": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "investigative_value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "reason"
+          ],
+          "properties": {
+            "score": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "added_value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "reason"
+          ],
+          "properties": {
+            "score": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "reason"
+          ],
+          "properties": {
+            "score": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        "feasibility": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "score",
+            "reason"
+          ],
+          "properties": {
+            "score": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "factual_news",
+        "investigate",
+        "explainer",
+        "monitor",
+        "aggregate",
+        "route_to_human",
+        "archive",
+        "do_not_proceed"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "description": "Fundamentação da decisão, em 2 a 5 frases."
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "refs dos documentos de entrada que sustentam a avaliação."
+    },
+    "open_questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "O que falta saber e que pesou na decisão."
+    },
+    "human_review_triggers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "illegality_or_corruption",
+          "conflict_of_interest",
+          "accusation",
+          "sensitive_personal_data",
+          "complex_legal_interpretation",
+          "material_contradiction",
+          "reputational_risk",
+          "requires_source_contact",
+          "named_company_contract_change"
+        ]
+      }
+    },
+    "aggregate_with": {
+      "type": "string",
+      "description": "Assunto com que deve ser agregado, se decision = aggregate; caso contrário vazio."
+    }
+  }
+}

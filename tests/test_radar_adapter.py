@@ -59,6 +59,12 @@ def test_notice_items_point_into_their_document(radar):
     assert radar.get_notice("1900-01-01") is None
 
 
+def test_item_by_id_matches_search(radar):
+    item = radar.search_items("Trabalhos a Menos")[0]
+    assert radar.get_item(item.id) == item
+    assert radar.get_item("itm_missing") is None
+
+
 def test_connection_is_read_only(radar):
     with pytest.raises(psycopg.errors.ReadOnlySqlTransaction):
         radar._conn.execute("CREATE TABLE should_not_exist (x int)")

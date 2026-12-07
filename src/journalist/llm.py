@@ -128,6 +128,14 @@ def cost_usd(model: str, usage: Usage) -> Decimal | None:
     return (total / 1_000_000).quantize(Decimal("0.000001"))
 
 
+def worst_case_output_usd(model: str, max_tokens: int) -> Decimal | None:
+    """The most a request's output can cost: every allowed token billed at the output price."""
+    price = PRICES.get(model)
+    if price is None:
+        return None
+    return (max_tokens * Decimal(price[1]) / 1_000_000).quantize(Decimal("0.000001"))
+
+
 def call(
     conn: psycopg.Connection,
     client: ModelClient,
@@ -137,9 +145,11 @@ def call(
     system: str,
     messages: list[dict],
     assignment_id: str | None = None,
+    call_id: str | None = None,
     **options: Any,
 ) -> Completion:
-    """Run one model request and record it. The row is committed even when the request raises."""
+    """Run one model request and record it under `call_id` (generated if not given).
+    The row is committed even when the request raises."""
     started = time.monotonic()
     completion: Completion | None = None
     error: str | None = None
@@ -160,7 +170,7 @@ def call(
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
-                    new_id("mc"), assignment_id, stage, client.provider, model, served,
+                    call_id or new_id("mc"), assignment_id, stage, client.provider, model, served,
                     usage.input_tokens, usage.output_tokens, usage.cache_write_tokens, usage.cache_read_tokens,
                     cost_usd(served, usage) if served else None,
                     int((time.monotonic() - started) * 1000),

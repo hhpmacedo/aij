@@ -1,0 +1,48 @@
+# Illustrative only: Município X and its documents are invented, to show the shape of a good answer
+# without leaking the evaluation cases.
+input:
+  subject: Contrato de iluminação pública do Município X
+  origin: radar
+  documents:
+    - ref: radar:item:itm_exemplo01
+      kind: notice_item
+      date: "2026-03-10"
+      title: Reunião ordinária, ponto 4.2
+      text: >
+        Aprovação da prorrogação do prazo de execução da empreitada de substituição de luminárias por mais 90 dias.
+        Aprovada por maioria.
+      url: https://exemplo.invalid/atas/2026-03-10.pdf
+    - ref: radar:contract:99999999
+      kind: contract
+      date: "2025-09-01"
+      title: Substituição de luminárias LED
+      text: |
+        contract_price: 1200000.00
+        base_price: 1500000.00
+        execution_days: 180
+        AWARDED_TO: Empresa Exemplo, Lda. (documented)
+      url: https://exemplo.invalid/base/99999999
+output:
+  scores:
+    public_interest: {score: 3, reason: "Contrato de 1,2 milhões de euros pago com dinheiro público, num serviço que afeta todo o concelho."}
+    impact: {score: 2, reason: "Afeta a iluminação de todo o concelho; o efeito do atraso nas ruas não é conhecido."}
+    novelty: {score: 2, reason: "A prorrogação é recente e não aparece no registo do contrato."}
+    timeliness: {score: 2, reason: "Prorrogação aprovada este mês, com a obra em curso."}
+    proximity: {score: 3, reason: "Município e contratação pública estão nos domínios da política."}
+    explanatory_value: {score: 1, reason: "Pouco a explicar além do caso concreto."}
+    investigative_value: {score: 2, reason: "Falta saber a causa da prorrogação, se há custos adicionais e quando começou a contar o prazo."}
+    added_value: {score: 2, reason: "Juntar o contrato e as deliberações dá uma cronologia que não está publicada."}
+    evidence: {score: 2, reason: "Há o contrato e a deliberação oficiais; a deliberação não indica causa nem valores."}
+    feasibility: {score: 2, reason: "Atas completas e o portal de contratação podem responder a parte das perguntas."}
+  decision: investigate
+  reason: >
+    O contrato é relevante e a prorrogação de 90 dias, num prazo inicial de 180, é informação nova. Os documentos
+    não dizem porque foi prorrogado nem se há custos adicionais, por isso ainda não há notícia factual completa.
+    Há fontes públicas para tentar responder.
+  evidence_refs: [radar:item:itm_exemplo01, radar:contract:99999999]
+  open_questions:
+    - Qual a causa da prorrogação?
+    - Houve trabalhos complementares ou revisão de preços?
+    - Em que data foi consignada a obra?
+  human_review_triggers: [named_company_contract_change]
+  aggregate_with: ""

@@ -1,0 +1,15 @@
+name: newsworthiness
+version: "0.1.0"
+purpose: >
+  Assess a candidate subject against the newsworthiness framework (PRD §9.2) and propose one editorial
+  decision (PRD §9.3) with its reason. Code then applies the policy's gates and moves the assignment.
+stage: assess
+tools: []          # works only from the documents it is given; no search at this stage
+output_language: pt-PT
+quality_criteria:
+  - Cada pontuação tem uma razão concreta, ligada aos documentos ou à falta deles.
+  - O interesse público é avaliado à parte do potencial de audiência e da facilidade de investigar.
+  - A falta de informação pode justificar investigar, nunca publicar uma notícia factual.
+  - Não afirma nada que os documentos não digam; o que é inferência é dito como inferência.
+  - Assinala os gatilhos de revisão humana da política sempre que se aplicam, mesmo que a decisão seja investigar.
+  - Não assume que todos os sinais do News Radar dão notícia; arquivar ou não avançar são decisões válidas.

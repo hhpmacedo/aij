@@ -1,0 +1,436 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "subject",
+    "assessment",
+    "documents",
+    "budget",
+    "previous_brief"
+  ],
+  "properties": {
+    "subject": {
+      "type": "string"
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision",
+        "reason",
+        "scores",
+        "open_questions",
+        "human_review_triggers"
+      ],
+      "properties": {
+        "decision": {
+          "type": "string",
+          "enum": [
+            "factual_news",
+            "investigate",
+            "explainer"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "scores": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "public_interest",
+            "impact",
+            "novelty",
+            "timeliness",
+            "proximity",
+            "explanatory_value",
+            "investigative_value",
+            "added_value",
+            "evidence",
+            "feasibility"
+          ],
+          "properties": {
+            "public_interest": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "score",
+                "reason"
+              ],
+              "properties": {
+                "score": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "impact": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "score",
+                "reason"
+              ],
+              "properties": {
+                "score": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "novelty": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "score",
+                "reason"
+              ],
+              "properties": {
+                "score": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "timeliness": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "score",
+                "reason"
+              ],
+              "properties": {
+                "score": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "proximity": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "score",
+                "reason"
+              ],
+              "properties": {
+                "score": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "explanatory_value": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "score",
+                "reason"
+              ],
+              "properties": {
+                "score": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "investigative_value": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "score",
+                "reason"
+              ],
+              "properties": {
+                "score": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "added_value": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "score",
+                "reason"
+              ],
+              "properties": {
+                "score": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "evidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "score",
+                "reason"
+              ],
+              "properties": {
+                "score": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "feasibility": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "score",
+                "reason"
+              ],
+              "properties": {
+                "score": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "open_questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "human_review_triggers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "illegality_or_corruption",
+              "conflict_of_interest",
+              "accusation",
+              "sensitive_personal_data",
+              "complex_legal_interpretation",
+              "material_contradiction",
+              "reputational_risk",
+              "requires_source_contact",
+              "named_company_contract_change"
+            ]
+          }
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref",
+          "kind",
+          "date",
+          "title",
+          "text",
+          "url"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "Identificador estável do documento, p. ex. radar:item:itm_... ou radar:contract:14783014. É o que se cita em refs."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "notice_item",
+              "contract",
+              "other"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "description": "Data ISO (AAAA-MM-DD) ou vazio se desconhecida."
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "Texto tal como está guardado na fonte; pode conter erros de OCR."
+          },
+          "url": {
+            "type": "string",
+            "description": "URL oficial, ou vazio."
+          }
+        }
+      },
+      "description": "O que já se sabe, tal como o News Radar o guarda. Pode estar vazio."
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_cost_usd",
+        "remaining_cost_usd",
+        "max_iterations",
+        "max_tool_calls",
+        "min_questions",
+        "max_questions"
+      ],
+      "properties": {
+        "max_cost_usd": {
+          "type": "string"
+        },
+        "remaining_cost_usd": {
+          "type": "string"
+        },
+        "max_iterations": {
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "type": "integer"
+        },
+        "min_questions": {
+          "type": "integer"
+        },
+        "max_questions": {
+          "type": "integer"
+        }
+      },
+      "description": "Fixado pela política; o plano tem de caber nele, incluindo o número de perguntas."
+    },
+    "previous_brief": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "main_question": {
+          "type": "string"
+        },
+        "known_facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "fact",
+              "refs"
+            ],
+            "properties": {
+              "fact": {
+                "type": "string"
+              },
+              "refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "unknowns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "main_question",
+        "known_facts",
+        "unknowns",
+        "questions"
+      ],
+      "description": "O brief anterior quando se replaneia; null no primeiro plano."
+    }
+  }
+}

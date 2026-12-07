@@ -218,8 +218,8 @@ Component by component (§28.4), each with fixed cases under `skills/<name>/case
 |---|---|---|
 | 0 | Technical discovery | This document, for review |
 | 1 | Skeleton: migrations, model interface with call log, `RadarClient` and adapter, assignments and state, CLI | Built; 15 tests pass |
-| 2 | Assess and plan: `journalist assess`, `plan`; editorial policy v0; first two skills | Next, after review |
-| 3 | Research loop, source archive, evidence | |
+| 2 | Assess and plan: `journalist assess`, `plan`; editorial policy v0; first two skills | Built with a fake model; not yet run against a real one |
+| 3 | Research loop, source archive, evidence | Next |
 | 4 | Claims, analysis, deterministic checks | |
 | 5 | Draft, review, approval, correction | |
 | 6 | Evaluation and decision gate before REST/MCP and the workspace GUI | |

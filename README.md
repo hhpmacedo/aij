@@ -7,7 +7,7 @@ An investigation and editorial intelligence agent. It takes a subject (from News
 
 ## Status
 
-Increment 1 of 6: skeleton. No research or writing yet.
+Increment 2 of 6: assess and plan. A subject can be assessed for newsworthiness and turned into a research brief. No research or writing yet.
 
 ## Setup
 
@@ -35,6 +35,17 @@ journalist radar contract 14783014               # one contract with statements 
 journalist assign "Subject" --notice-item itm_…  # create an assignment
 journalist assignments
 journalist history asg_…
+journalist assess asg_…                          # newsworthiness assessment and decision (one model call)
+journalist plan asg_…                            # research brief, questions, hypotheses (one model call)
+journalist brief asg_… [--version N]             # show a stored brief
+journalist skills                                # skills and their versions
+journalist radar item itm_…                      # one notice item
 journalist llm ping                              # one minimal model request, logged
 journalist llm spend [asg_…]                     # calls, tokens and cost
 ```
+
+## Editorial policy and skills
+
+- `policy/editorial-policy.yaml` is the editorial policy (PRD §19). Skills read its editorial parts; code enforces the rest: decision gates, where each decision moves the assignment, question limits, the cost ceiling per investigation and the model per stage. Every assessment and brief records the policy version.
+- `skills/<name>/` holds one skill: `skill.yaml`, `instructions.md`, input and output JSON schemas, `examples/` shown to the model, and `cases/` for evaluation. Schemas use a small JSON Schema subset (`src/journalist/schema.py`) so the schema the model is held to is the one we validate with.
+- A skill's output is rejected, and nothing is stored, if it fails its schema, cites a News Radar record it was not given, or breaks a policy limit. The model call is still logged with its cost.

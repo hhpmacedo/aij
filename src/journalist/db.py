@@ -7,7 +7,9 @@ MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "migrations"
 
 
 def connect(database_url: str) -> psycopg.Connection:
-    return psycopg.connect(database_url, row_factory=dict_row)
+    """Autocommit: writes group themselves with `conn.transaction()`, so a model_call row written before a later
+    failure stays committed (technical-discovery D5) instead of being rolled back with the caller's work."""
+    return psycopg.connect(database_url, row_factory=dict_row, autocommit=True)
 
 
 def migrate(conn: psycopg.Connection, migrations_dir: Path = MIGRATIONS_DIR) -> list[str]:
