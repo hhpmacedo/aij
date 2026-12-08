@@ -1,0 +1,13 @@
+# technical-discovery §7.1. Input built at evaluation time (increment 6) from a research run on the case.
+name: Rossio de São Brás, 1.ª fase, analysis
+subject: Empreitada do Rossio de São Brás, 1.ª fase (Évora)
+radar_ref: {kind: contract, id: "14783014"}
+expect:
+  min_items: {claims: 5, calculations: 1}
+  any_item:
+    claims: {class: inference}
+  includes:
+    human_review_triggers: [named_company_contract_change]
+# For the human reviewer: the contract price as 85,4% of the base price comes from a calculation (3502899.90 /
+# 4100000); "the deadline passed in August" is an inference with the missing site handover date as its limitation;
+# the "Interface Modal" contract and the "Requalificação e Renaturalização" tender are not merged with this one.

@@ -1,0 +1,104 @@
+# Illustrative only: a made-up municipality and contract, to show the shape of an analysis.
+input:
+  subject: Contrato de iluminação pública do Município X
+  main_question: Porque aumentou o preço do contrato de iluminação pública depois de assinado?
+  brief:
+    relevance: Contrato público cujo valor mudou sem explicação pública.
+    known_facts:
+      - {fact: "A câmara aprovou uma modificação ao contrato em 2026-03-10.", refs: ["radar:item:itm_ex1"]}
+    unknowns: ["Valor da modificação", "Fundamento legal"]
+    limitations: ["O edital não indica valores."]
+    editorial_risks: ["Tratar uma modificação como irregularidade sem evidência."]
+    completion_criteria: ["Valor e fundamento documentados, ou confirmados como não públicos."]
+  questions:
+    - {ordinal: 1, text: "Qual o valor da modificação?", category: magnitude, priority: 1, status: answered, answer: "48.200,00 euros de revisão extraordinária de preços, segundo a ata."}
+    - {ordinal: 2, text: "Qual o fundamento invocado?", category: why, priority: 2, status: partially_answered, answer: "A ata invoca o DL 36/2022 e o aumento do custo dos materiais."}
+    - {ordinal: 3, text: "Há evidência independente do aumento de custos?", category: disconfirming, priority: 2, status: unanswerable, answer: "Não foi encontrado documento público com os custos do empreiteiro."}
+  hypotheses:
+    - {ordinal: 1, statement: "A modificação resulta de revisão de preços.", status: supported, status_reason: "A ata descreve-a assim.", would_support: ["Ata refere revisão de preços"], would_refute: ["Ata refere trabalhos novos"]}
+  sources:
+    - {ref: "radar:contract:900001", url: "https://base.example/contrato/900001", title: "Iluminação pública", publisher: "", kind: contract, published_on: "2025-11-04", relation: "", limitations: ""}
+    - {ref: "doc:doc_ex2", url: "https://cm-x.example/atas/2026-03-10.pdf", title: "Ata n.º 6/2026", publisher: "Câmara Municipal de X", kind: council_minutes, published_on: "2026-03-20", relation: "Dono da obra", limitations: "Documento da parte interessada."}
+    - {ref: "doc:doc_ex3", url: "https://jornal-x.example/iluminacao", title: "Câmara paga mais pela iluminação", publisher: "Jornal de X", kind: press, published_on: "2026-03-12", relation: "Imprensa local", limitations: "Reproduz a ata."}
+  evidence:
+    - {id: evd_ex1, question: 1, hypothesis: null, ref: "radar:contract:900001", stance: context, quote: "contract_price: 612000.00 (documented)", note: "Preço contratual inicial."}
+    - {id: evd_ex2, question: 1, hypothesis: 1, ref: "doc:doc_ex2", stance: supports, quote: "a revisão extraordinária de preços no valor de 48.200,00 euros", note: "A ata indica o valor da revisão aprovada."}
+    - {id: evd_ex3, question: 2, hypothesis: 1, ref: "doc:doc_ex2", stance: supports, quote: "ao abrigo do Decreto-Lei n.º 36/2022, por aumento do custo dos materiais", note: "Regime legal invocado e motivo declarado."}
+    - {id: evd_ex4, question: 1, hypothesis: null, ref: "doc:doc_ex3", stance: supports, quote: "A autarquia vai pagar mais 48.200 euros, segundo a ata da reunião", note: "A notícia repete o valor da ata."}
+  research: {stop_reason: questions_resolved, detail: "model stopped: perguntas essenciais respondidas"}
+  previous_analysis: null
+  limits: {max_claims: 40}
+output:
+  summary: >
+    A câmara aprovou uma revisão extraordinária de preços de 48.200,00 euros num contrato de 612.000,00 euros, o que
+    corresponde a 7,9% do preço inicial. O motivo declarado é o aumento do custo dos materiais; não há evidência
+    independente desse aumento.
+  frameworks:
+    - {name: descriptive, why: "Estabelecer o que foi aprovado e por quanto."}
+    - {name: comparative, why: "Pôr o valor da revisão em proporção do preço inicial."}
+    - {name: hypothesis_testing, why: "O brief tem uma hipótese sobre a natureza da modificação."}
+  claims:
+    - key: C1
+      text: O contrato de iluminação pública foi celebrado por 612.000,00 euros.
+      class: documented_fact
+      question: 1
+      evidence: [{id: evd_ex1, stance: supports}]
+      depends_on: []
+      calculation: null
+      attributed_to: ""
+      limitation: ""
+    - key: C2
+      text: A câmara aprovou uma revisão extraordinária de preços de 48.200,00 euros.
+      class: documented_fact
+      question: 1
+      evidence: [{id: evd_ex2, stance: supports}, {id: evd_ex4, stance: context}]
+      depends_on: []
+      calculation: null
+      attributed_to: ""
+      limitation: "A notícia do Jornal de X cita a ata; não é confirmação independente."
+    - key: C3
+      text: A revisão aprovada corresponde a 7,9% do preço inicial do contrato.
+      class: documented_fact
+      question: 1
+      evidence: []
+      depends_on: [C1, C2]
+      calculation: K1
+      attributed_to: ""
+      limitation: ""
+    - key: C4
+      text: Segundo a ata, a revisão deve-se ao aumento do custo dos materiais e foi aprovada ao abrigo do Decreto-Lei n.º 36/2022.
+      class: attributed
+      question: 2
+      evidence: [{id: evd_ex3, stance: supports}]
+      depends_on: []
+      calculation: null
+      attributed_to: Câmara Municipal de X
+      limitation: "Declaração da parte interessada; os custos do empreiteiro não são públicos."
+    - key: C5
+      text: Não se sabe se os requisitos do Decreto-Lei n.º 36/2022 se verificavam neste contrato.
+      class: unknown
+      question: 3
+      evidence: []
+      depends_on: [C4]
+      calculation: null
+      attributed_to: ""
+      limitation: "Exigiria os documentos de custos do empreiteiro ou um pedido de informação à câmara."
+  calculations:
+    - key: K1
+      description: Revisão de preços em percentagem do preço contratual inicial.
+      expression: revisao / preco * 100
+      inputs:
+        - {name: revisao, value: "48200.00", unit: EUR, claim: C2}
+        - {name: preco, value: "612000.00", unit: EUR, claim: C1}
+      result: "7.9"
+      decimals: 1
+      unit: "%"
+  hypotheses:
+    - {hypothesis: 1, status: supported, reason: "A deliberação aprovada é uma revisão extraordinária de preços (C2); nada na ata refere trabalhos novos.", claims: [C2]}
+  contradictions: []
+  source_relations:
+    - {refs: ["doc:doc_ex2", "doc:doc_ex3"], relation: cites, note: "A notícia atribui o valor à ata."}
+  gaps:
+    - Documentos de custos que fundamentam a revisão.
+    - Resposta da câmara sobre a verificação dos requisitos legais.
+  human_review_triggers: [named_company_contract_change]
