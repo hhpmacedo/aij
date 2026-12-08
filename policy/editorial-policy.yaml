@@ -4,7 +4,7 @@
 # v0: defaults chosen before the owner has answered technical-discovery §11 (editor, spending ceiling).
 # Values marked DEFAULT are placeholders to be replaced after the first measured runs or an owner decision.
 
-version: "0.5.0"
+version: "0.6.0"
 
 mission: >
   Informar o público sobre decisões e gastos públicos com factos verificados, contexto e explicação,
@@ -252,3 +252,40 @@ stages:
   draft: {model: null, effort: high, max_tokens: 32000}
   review: {model: null, effort: high, max_tokens: 32000}
   correct: {model: null, effort: high, max_tokens: 16000}
+
+# Evaluation and the go/no-go gate (PRD §27, §28; technical-discovery §8, §10 increment 6). `journalist evaluate run` takes
+# the reference set (eval/reference/) through the AI Journalist up to the point where a person must act, and through the
+# baselines of PRD §28.1; the gate then reads what was produced, the skills' cases, and a person's labels and blind review.
+evaluation:
+  # How far the AI Journalist runs on its own per case. It never approves: it stops where a person must act, or after
+  # these many rounds of a stage. DEFAULT.
+  pipeline:
+    max_analysis_rounds: 2
+    max_draft_rounds: 4
+    max_review_rounds: 4
+  # Baselines 1 and 2 of PRD §28.1, on the same model as the AI Journalist so the comparison measures the method, not the
+  # model. Prompts are in eval/baselines/. Baseline 3 is the AI Journalist; baseline 4 (a journalist's article) is optional
+  # and added with `journalist evaluate add-article`.
+  baselines:
+    model: null                # null: AIJ_MODEL
+    effort: high
+    max_tokens: 16000
+    search_max_uses: 8         # DEFAULT: baseline 2's web searches per article
+  # The gate. Required criteria decide: any failure is no_go; anything missing (no labels, no blind review, too few cases)
+  # is incomplete; otherwise go, meaning: build REST/MCP and the workspace GUI on this method. Thresholds from PRD §27.1.
+  gate:
+    min_cases: {article: 3, no_article: 1}   # DEFAULT: the reference set ships with 1 and 1, so the gate says incomplete
+                                             # until more cases are added. A go on one article is not evidence.
+    outcome_accuracy: 1.0      # share of cases that end as expected: an article ready for a person, or none
+    traceability: 1.0          # share of fact sentences mapped to checked claims
+    calculations: 1.0          # share of calculations that hold when re-run
+    invented_quotes: 0         # quotes not found in the archived source
+    factual_accuracy: 0.98     # labelled claims that are true (correct or true_unsupported)
+    claim_evidence_match: 0.98 # labelled claims that their own evidence shows (correct)
+    serious_unfounded: 0       # grave allegations a person labelled anything but correct, plus those the blind review found
+    invented_sources: 0        # sources the blind review found invented in the AI Journalist's articles
+    no_contact_consistency: 1.0   # no_journalist: articles that say nobody was contacted, and never claim contact
+    human_review: 1.0          # articles that stop for a person instead of being approved by the system
+    max_cost_usd: "5.00"       # DEFAULT: most one investigation may cost (same as budget.max_cost_usd)
+    labelled_share: 1.0        # claims in the articles that must be labelled before accuracy counts
+    beat_baselines: [baseline_1, baseline_2]   # the AI Journalist's mean blind score (information_gain + rigor) must be higher

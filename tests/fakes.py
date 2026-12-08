@@ -21,8 +21,15 @@ class FakeModel:
     def complete(self, **kwargs):
         self.requests.append(kwargs)
         out = self.outputs.pop(0)
+        if callable(out):                  # built from the request, for outputs that cite ids made earlier in the test
+            out = out(kwargs)
         if isinstance(out, Exception):
             raise out
+        if isinstance(out, llm.Completion):
+            return out
+        if isinstance(out, str):           # free text, as the baselines answer
+            return llm.Completion(text=out, data=None, tool_calls=[], stop_reason="end_turn", served_model=kwargs["model"],
+                                  usage=self.usage, request_id="req_fake")
         return llm.Completion(
             text="", data=copy.deepcopy(out), tool_calls=[], stop_reason="end_turn", served_model=kwargs["model"],
             usage=self.usage, request_id="req_fake",

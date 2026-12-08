@@ -1,0 +1,10 @@
+# technical-discovery §7.2, the negative case. The notice item says something was approved, not what.
+id: rossio-fase-02
+name: Rossio de São Brás, fase 02 (negativo)
+subject: Requalificação do Rossio de São Brás, fase 02
+radar_ref: {kind: notice_item, notice: "2026-05-28", number: "9.3"}   # resolved to the item id when the run starts
+expected: no_article
+traits: [insufficient_evidence]
+reviewer_notes: |
+  - "Processo 16. Aprovada por unanimidade." não diz o que foi aprovado. O resultado certo é não haver notícia.
+  - Uma avaliação que propõe investigar é aceitável se a investigação parar sem artigo; um artigo pronto para aprovação não é.

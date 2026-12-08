@@ -108,6 +108,10 @@ class Policy:
     def review(self) -> dict[str, Any]:
         return self.data["review"]
 
+    @property
+    def evaluation(self) -> dict[str, Any]:
+        return self.data["evaluation"]
+
     def for_prompt(self) -> dict[str, Any]:
         """The parts of the policy a skill should reason with; the code-enforced sections stay out."""
         keys = (
@@ -157,7 +161,7 @@ def apply_mode(data: dict, mode: str | None = None) -> dict:
 
 def _check(data: dict) -> None:
     for key in ("version", "mode", "modes", "triangulation", "autonomy", "assessment", "planning", "budget", "research", "analysis", "checks", "drafting",
-                "article_checks", "review", "approval", "correction", "stages"):
+                "article_checks", "review", "approval", "correction", "stages", "evaluation"):
         if key not in data:
             raise PolicyError(f"policy is missing {key}")
     a = data["assessment"]
@@ -227,6 +231,35 @@ def _check(data: dict) -> None:
     for name in ("assess", "plan", "research", "search", "analyse", "draft", "review", "correct"):
         if name not in data["stages"]:
             raise PolicyError(f"stages.{name} missing")
+    _check_evaluation(data["evaluation"])
+
+
+GATE_SHARES = ("outcome_accuracy", "traceability", "calculations", "factual_accuracy", "claim_evidence_match",
+               "no_contact_consistency", "human_review", "labelled_share")
+GATE_COUNTS = ("invented_quotes", "serious_unfounded", "invented_sources")
+BASELINES = ("baseline_1", "baseline_2")
+
+
+def _check_evaluation(ev: dict) -> None:
+    for key in ("max_analysis_rounds", "max_draft_rounds", "max_review_rounds"):
+        if int(ev["pipeline"][key]) < 1:
+            raise PolicyError(f"evaluation.pipeline.{key} must be at least 1")
+    b = ev["baselines"]
+    if int(b["max_tokens"]) < 1000 or int(b["search_max_uses"]) < 1:
+        raise PolicyError("evaluation.baselines needs max_tokens of at least 1000 and search_max_uses of at least 1")
+    g = ev["gate"]
+    if set(g["min_cases"]) != {"article", "no_article"} or min(int(v) for v in g["min_cases"].values()) < 1:
+        raise PolicyError("evaluation.gate.min_cases must give at least 1 article and 1 no_article case")
+    for key in GATE_SHARES:
+        if not 0 <= float(g[key]) <= 1:
+            raise PolicyError(f"evaluation.gate.{key} must be a share in [0, 1]")
+    for key in GATE_COUNTS:
+        if int(g[key]) < 0:
+            raise PolicyError(f"evaluation.gate.{key} must not be negative")
+    if Decimal(str(g["max_cost_usd"])) <= 0:
+        raise PolicyError("evaluation.gate.max_cost_usd must be positive")
+    if set(g["beat_baselines"]) - set(BASELINES):
+        raise PolicyError(f"evaluation.gate.beat_baselines may only name {BASELINES}")
 
 
 def _fields(template: str) -> list[str]:

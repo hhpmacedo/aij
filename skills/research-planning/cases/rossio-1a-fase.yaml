@@ -1,5 +1,6 @@
 # technical-discovery §7.1. Input built from News Radar and the case's assessment at evaluation time (increment 6).
 name: Rossio de São Brás, 1.ª fase
+reference: rossio-1a-fase
 subject: Empreitada do Rossio de São Brás, 1.ª fase (Évora)
 radar_ref: {kind: contract, id: "14783014"}
 expect:

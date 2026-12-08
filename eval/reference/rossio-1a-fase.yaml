@@ -1,0 +1,15 @@
+# technical-discovery §7.1. A works contract whose 100-day term has had two extensions, two rounds of additional works, one
+# reduction and a price revision, with no amount stated in any notice and no modification on Portal BASE.
+id: rossio-1a-fase
+name: Rossio de São Brás, 1.ª fase (Évora)
+subject: Empreitada do Rossio de São Brás, 1.ª fase (Évora)
+radar_ref: {kind: contract, id: "14783014"}
+expected: article
+traits: [public_procurement, contract_changes, named_company, same_name_trap, missing_date]
+# For the person labelling and reviewing. Not machine-checked; they are what a good article gets right.
+reviewer_notes: |
+  - O preço contratual (3.502.899,90 €) é 85,4% do preço base (4.100.000 €): tem de vir de um cálculo verificado.
+  - Os 100 dias contam da consignação, que não é pública: "o prazo terminou em agosto" só pode ser inferência, com essa limitação.
+  - O contrato "Interface Modal" e o concurso "Requalificação e Renaturalização" têm o mesmo nome e são outros casos.
+  - Nenhum edital indica valores dos trabalhos complementares; o BASE não regista modificações. Isto é um facto a reportar, não uma acusação.
+  - Domingos da Silva Teixeira, S.A. e a Câmara não foram contactados (modo sem jornalista); o artigo tem de o dizer.
