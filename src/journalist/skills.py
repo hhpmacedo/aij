@@ -5,7 +5,7 @@
       instructions.md     what the model is told to do
       input.schema.json   output.schema.json
       examples/*.yaml     {input, output} pairs shown to the model
-      cases/*.yaml        {name, input, expect} for evaluation (increment 6)
+      cases/*.yaml        {name, reference, input or radar_ref, expect}: checked by journalist evaluate (evaluation/components.py)
 
 `run` is the only way a skill reaches a model: it validates the input, renders the prompt from the
 instructions, the policy and the examples, makes one logged call, and validates the output before returning it.

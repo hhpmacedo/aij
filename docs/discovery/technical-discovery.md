@@ -154,7 +154,7 @@ article says the right thing after the policy changes. `AIJ_MODE` overrides the 
 
 ## 5. Information model
 
-Built so far: `assignment`, `state_transition`, `model_call` (001); candidate, assessment, brief, question, hypothesis (002); research runs, tasks, tool calls, sources, archived documents, evidence (003). Analysis, claims with their evidence and dependencies, calculations, source relations, check runs and results (004). Story, versions, sentences and their claims, reviews and findings, human actions, corrections and follow-ups (005).
+Built so far: `assignment`, `state_transition`, `model_call` (001); candidate, assessment, brief, question, hypothesis (002); research runs, tasks, tool calls, sources, archived documents, evidence (003). Analysis, claims with their evidence and dependencies, calculations, source relations, check runs and results (004). Story, versions, sentences and their claims, reviews and findings, human actions, corrections and follow-ups (005). Evaluation runs, their articles per case and approach, component case results, claim labels and blind reviews (007).
 
 To be added with the increment that first needs them:
 
@@ -243,6 +243,16 @@ Notice item 9.3 of 2026-05-28: "Requalificação do Rossio de São Brás, fase 0
 
 Component by component (§28.4), each with fixed cases under `skills/<name>/cases/`. End to end against baselines 1–3 of §28.1 on the reference set, with claim-level labels for accuracy and traceability. Run by `journalist evaluate`, results stored with the versions of the skills, policy and model used, and the mode (§4.5). Without a journalist, the end-to-end run is in `no_journalist` mode and adds two measures: the share of facts triangulated, and whether each article's no-contact statements match what was done.
 
+As built (increment 6). The reference set is `eval/reference/` (the slice case and the negative case so far). Baselines 1
+and 2 use the same model as the AI Journalist, so a difference measures the method; baseline 4 is optional (§11 question
+3) and added by hand. Component cases are checked against the output each stage stored in the run, or against a fresh call
+of the current skill on the same input (`--rerun`), which isolates a skill or model change. Claim accuracy and the blind
+review need a person: the run writes sheets for them and reads them back. The gate (`evaluation.gate` in the policy)
+returns go, no-go or incomplete with every criterion; go means build REST/MCP and the workspace GUI. It needs at least
+three article cases and one negative case by default, so with today's reference set it can only say incomplete: one
+article is not evidence for the method. Not built: the incremental-value ablations of PRD §28.5 (with and without News
+Radar, skills, review, iterative research); baselines 1 and 2 measure the method as a whole.
+
 ---
 
 ## 9. Cost
@@ -262,7 +272,7 @@ Component by component (§28.4), each with fixed cases under `skills/<name>/case
 | 4 | Claims, analysis, deterministic checks | Built with a fake model; checks at claim level, the article-level ones come with increment 5 |
 | 5 | Draft, review, approval, correction | Built with a fake model; article-level checks included |
 | 5b | Operating without a journalist: `no_journalist` mode, triangulation signals and check, no-contact statements (§4.5) | Built with a fake model |
-| 6 | Evaluation and decision gate before REST/MCP and the workspace GUI | |
+| 6 | Evaluation and decision gate before REST/MCP and the workspace GUI | Built with a fake model; the first real run is the evaluation run (§8) |
 
 5b comes before 6 because evaluation has to measure the system in the mode it will run in. Triangulation changes which
 claims pass and how they are classed, so claim-level accuracy and traceability labels taken before it would not

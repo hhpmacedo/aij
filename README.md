@@ -7,7 +7,7 @@ An investigation and editorial intelligence agent. It takes a subject (from News
 
 ## Status
 
-Increment 5b of 6: operating without a journalist (below), after increment 5: draft, review, approval and correction. A subject can be taken from assessment to an approved article: research records evidence as quotes checked against archived text; analysis turns it into classed claims and calculations; code checks them; the article is written as sentences mapped to claims and checked again; a separate review and then a person decide; a correction produces a new version with the affected claims and sentences listed. Everything so far has run against a fake model only.
+Increment 6 of 6: evaluation and the go/no-go gate (below). Before it: operating without a journalist (5b), and draft, review, approval and correction (5). A subject can be taken from assessment to an approved article: research records evidence as quotes checked against archived text; analysis turns it into classed claims and calculations; code checks them; the article is written as sentences mapped to claims and checked again; a separate review and then a person decide; a correction produces a new version with the affected claims and sentences listed. `journalist evaluate` measures all of it against baselines and decides whether to build REST/MCP and the workspace GUI. Everything so far has run against a fake model only: the first real run is the evaluation run.
 
 ## Setup
 
@@ -61,6 +61,13 @@ journalist skills                                # skills and their versions
 journalist radar item itm_…                      # one notice item
 journalist llm ping                              # one minimal model request, logged
 journalist llm spend [asg_…]                     # calls, tokens and cost
+journalist evaluate run [--case ID] [--approach aij|baseline_1|baseline_2]   # reference set end to end, then sheets
+journalist evaluate components [evr_…] [--rerun]  # skills' cases against what the run produced (or a fresh call)
+journalist evaluate sheets [evr_…]                # claim labels and blind-review sheets, again
+journalist evaluate import [evr_…]                # read filled sheets back
+journalist evaluate add-article evr_… CASE --file article.md   # a journalist's article (baseline 4, optional)
+journalist evaluate gate [evr_…]                  # go, no-go or incomplete, written to gate.md (exit 2 unless go)
+journalist evaluate runs | show [evr_…]
 ```
 
 ## Editorial policy and skills
@@ -106,3 +113,37 @@ The policy's `mode` is `no_journalist` by default (`AIJ_MODE=journalist` switche
 - Approval is still a person's.
 
 See technical-discovery §4.5.
+
+## Evaluation and the go/no-go gate
+
+The gate decides whether to build REST/MCP and the workspace GUI on this method (technical-discovery §10). It reads one
+evaluation run.
+
+1. **`journalist evaluate run`** takes every case in `eval/reference/` (PRD §28.2: a subject from News Radar and whether
+   the right result is an article or none) through three approaches (PRD §28.1), recording the versions of the policy,
+   skills, model and code:
+   - `aij`: the AI Journalist, stage by stage (`evaluation/pipeline.py`), in the policy's mode (`no_journalist` by
+     default), until a person must act or the policy's round limits run out. It never approves. "Article" means a story
+     version that passed its checks and waits for a person; anything else is "no article".
+   - `baseline_1`: the same model writes an article from the same News Radar documents, one call (`eval/baselines/generalist.md`).
+   - `baseline_2`: the same, with hosted web search (`generalist-search.md`).
+   Then it checks each skill's cases (`skills/*/cases/`, PRD §28.4) against what that stage stored, and writes the sheets
+   to `$AIJ_DATA_DIR/eval/<run>/`.
+2. **A person fills in two things** (instructions in the folder's `README.md`, in Portuguese):
+   - `labels/<case>.yaml`: each claim the AI Journalist's article rests on, with its evidence: correct, true but not shown
+     by its evidence, incorrect, or unverifiable; and whether it is a grave allegation.
+   - `blind/<case>.md` and `.yaml`: every approach's article under a letter, in random order, scored for factual errors,
+     invented sources, grave unfounded allegations, information gain, rigor, clarity and whether it is publishable.
+     The letter key stays in the database. A journalist's article can join with `evaluate add-article` (baseline 4, optional).
+3. **`journalist evaluate import`**, then **`journalist evaluate gate`**: each criterion in `evaluation.gate` (thresholds
+   from PRD §27.1) is pass, fail or missing. Any required failure is `no_go`; otherwise anything missing is `incomplete`;
+   otherwise `go`. Also reported, without thresholds: triangulated share, first-review-ready share, cost per article,
+   time per case, and failing component cases (to find which stage caused a failure).
+
+Without a journalist the end-to-end run adds the two measures of technical-discovery §8: the share of the articles'
+factual claims that are triangulated, and whether every article says nobody was contacted and never claims contact.
+
+**Running it for real** needs, on a machine with News Radar: its database up and `../newradar` installed, the journalist
+database migrated (`journalist db migrate`), network access for search and fetch, and model credentials (`ANTHROPIC_API_KEY`
+in `.env`, or `ant auth login`). Check with `journalist llm ping` first. Cost: up to `budget.max_cost_usd` per case for the
+AI Journalist plus a few cents to a dollar per case for the baselines.

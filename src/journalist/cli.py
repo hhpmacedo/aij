@@ -22,9 +22,11 @@ app = typer.Typer(no_args_is_help=True, help="AI Journalist")
 db_app = typer.Typer(no_args_is_help=True, help="Database")
 radar_app = typer.Typer(no_args_is_help=True, help="Read News Radar")
 llm_app = typer.Typer(no_args_is_help=True, help="Model access and spend")
+evaluate_app = typer.Typer(no_args_is_help=True, help="Evaluation and the go/no-go gate (PRD §27, §28)")
 app.add_typer(db_app, name="db")
 app.add_typer(radar_app, name="radar")
 app.add_typer(llm_app, name="llm")
+app.add_typer(evaluate_app, name="evaluate")
 
 
 def _conn():
@@ -475,3 +477,175 @@ def llm_spend(assignment_id: str = typer.Argument(None)):
     """Calls, tokens and cost so far, overall or for one assignment."""
     with _conn() as conn:
         _print(llm.spend(conn, assignment_id))
+
+
+# --- Evaluation and the go/no-go gate (increment 6) ------------------------------------------------------
+
+
+def _eval_dir(run_id: str):
+    return load_settings().data_dir / "eval" / run_id
+
+
+def _run_or_latest(conn, run_id: str | None) -> dict:
+    from journalist.evaluation import run as eval_run
+
+    r = eval_run.get(conn, run_id) if run_id else eval_run.latest_run(conn)
+    return _found(r, run_id or "any evaluation run")
+
+
+@evaluate_app.command("run")
+def evaluate_run(
+    case: list[str] = typer.Option(None, "--case", help="Reference case id (repeat); all of eval/reference/ if omitted"),
+    approach: list[str] = typer.Option(None, "--approach", help="aij, baseline_1, baseline_2 (repeat); all three if omitted"),
+    note: str = typer.Option("", help="Why this run, for the record"),
+):
+    """Run the reference set through the AI Journalist (up to where a person must act) and the baselines, check the skills'
+    cases on what was produced, and write the labelling and blind-review sheets. Real model calls: up to the policy's cost
+    ceiling per case for the AI Journalist, plus a few calls per case for the baselines."""
+    from journalist.evaluation import components, reference, sheets
+    from journalist.evaluation import run as eval_run
+
+    settings = load_settings()
+    policy = _policy()
+    try:
+        all_cases = reference.load()
+        cases = reference.select(all_cases, case)
+    except reference.ReferenceError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1)
+    radar = _radar_or_none(None)
+    if radar is None:
+        typer.echo("News Radar is not reachable (needs ../newradar installed and its database running): every reference case starts there", err=True)
+        raise typer.Exit(1)
+    client = llm.AnthropicClient()
+
+    def tools_for(conn, assignment_id):
+        return research_engine.Tools(
+            radar=radar,
+            searcher=research_engine.default_searcher(conn, client, policy, assignment_id, settings.model),
+            fetcher=research_engine.default_fetcher(policy),
+            data_dir=settings.data_dir,
+        )
+
+    with _conn() as conn:
+        try:
+            r = eval_run.evaluate(conn, client, radar, tools_for, cases=cases, approaches=approach or list(eval_run.APPROACHES),
+                                  policy=policy, default_model=settings.model, note=note, progress=lambda m: typer.echo(m, err=True))
+        except ValueError as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(1)
+        components.evaluate(conn, r["id"], policy=policy)
+        written = sheets.export(conn, r["id"], _eval_dir(r["id"]), {c.id: c for c in all_cases})
+        _print({"run": r["id"], "status": r["status"], "articles": [_article_view(a) for a in eval_run.articles(conn, r["id"])],
+                "sheets": str(_eval_dir(r["id"])), "files": len(written),
+                "next": f"fill the sheets, then: journalist evaluate import {r['id']} && journalist evaluate gate {r['id']}"})
+
+
+def _article_view(a: dict) -> dict:
+    return {k: a[k] for k in ("case_id", "expected", "approach", "outcome", "final_state", "cost_usd", "model_calls", "duration_ms", "error",
+                              "assignment_id")}
+
+
+@evaluate_app.command("components")
+def evaluate_components(
+    run_id: str = typer.Argument(None, help="Evaluation run; the latest if omitted"),
+    rerun: bool = typer.Option(False, help="Call the current skill again on each stored input (one model call per case)"),
+):
+    """Check every skill's cases (skills/*/cases/) against what the run produced (PRD §28.4)."""
+    from journalist.evaluation import components
+
+    settings = load_settings()
+    with _conn() as conn:
+        r = _run_or_latest(conn, run_id)
+        results = components.evaluate(conn, r["id"], policy=_policy(), client=llm.AnthropicClient() if rerun else None,
+                                      default_model=settings.model, rerun=rerun)
+    _print([dataclasses.asdict(x) for x in results])
+
+
+@evaluate_app.command("sheets")
+def evaluate_sheets(run_id: str = typer.Argument(None), out: str = typer.Option(None, help="Folder; $AIJ_DATA_DIR/eval/<run> if omitted")):
+    """Write the claim labels and blind-review sheets for a run (again), keeping what was already imported."""
+    from pathlib import Path
+
+    from journalist.evaluation import reference, sheets
+
+    with _conn() as conn:
+        r = _run_or_latest(conn, run_id)
+        folder = Path(out) if out else _eval_dir(r["id"])
+        written = sheets.export(conn, r["id"], folder, {c.id: c for c in reference.load()})
+    _print({"folder": str(folder), "files": [str(p) for p in written]})
+
+
+@evaluate_app.command("import")
+def evaluate_import(run_id: str = typer.Argument(None), folder: str = typer.Option(None, help="Folder; $AIJ_DATA_DIR/eval/<run> if omitted")):
+    """Read filled claim labels and blind reviews back into the run."""
+    from pathlib import Path
+
+    from journalist.evaluation import sheets
+
+    with _conn() as conn:
+        r = _run_or_latest(conn, run_id)
+        _print(sheets.load(conn, r["id"], Path(folder) if folder else _eval_dir(r["id"])))
+
+
+@evaluate_app.command("add-article")
+def evaluate_add_article(
+    run_id: str,
+    case: str,
+    file: str = typer.Option(..., help="Markdown file with the article (or a line starting SEM NOTÍCIA: and why)"),
+):
+    """Add a journalist's article for a case (baseline 4, optional) so it joins the blind review. Re-run sheets afterwards."""
+    from pathlib import Path
+
+    from journalist.evaluation import reference
+    from journalist.evaluation import run as eval_run
+
+    with _conn() as conn:
+        try:
+            c = reference.select(reference.load(), [case])[0]
+            _print(_article_view(eval_run.add_article(conn, run_id, c, Path(file).read_text())))
+        except (reference.ReferenceError, LookupError, ValueError) as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(1)
+
+
+@evaluate_app.command("gate")
+def evaluate_gate(run_id: str = typer.Argument(None, help="Evaluation run; the latest if omitted")):
+    """Decide go, no-go or incomplete from a run, and write gate.md next to its sheets. Exit 2 unless go."""
+    from journalist.evaluation import gate
+    from journalist.evaluation import run as eval_run
+
+    with _conn() as conn:
+        r = _run_or_latest(conn, run_id)
+        result = gate.decide(conn, r["id"], _policy())
+        md = gate.report(result, eval_run.get(conn, r["id"]), eval_run.articles(conn, r["id"]))
+    path = _eval_dir(r["id"]) / "gate.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(md)
+    typer.echo(md)
+    typer.echo(f"written to {path}", err=True)
+    if result["decision"] != "go":
+        raise typer.Exit(2)
+
+
+@evaluate_app.command("runs")
+def evaluate_runs():
+    """Evaluation runs, newest first, with their gate decision."""
+    with _conn() as conn:
+        rows = conn.execute("SELECT * FROM eval_run ORDER BY created_at DESC").fetchall()
+    _print([{k: r[k] for k in ("id", "status", "mode", "model", "policy_version", "code_version", "cases", "approaches", "note", "created_at")}
+            | {"decision": (r["gate"] or {}).get("decision")} for r in rows])
+
+
+@evaluate_app.command("show")
+def evaluate_show(run_id: str = typer.Argument(None)):
+    """One evaluation run: versions measured, each article with its metrics, and the component cases."""
+    from journalist.evaluation import components
+    from journalist.evaluation import run as eval_run
+
+    with _conn() as conn:
+        r = _run_or_latest(conn, run_id)
+        _print({"run": {k: r[k] for k in ("id", "status", "mode", "model", "policy_version", "skills", "code_version", "note", "created_at")},
+                "articles": [_article_view(a) | {"metrics": a["metrics"]} for a in eval_run.articles(conn, r["id"])],
+                "components": [{k: c[k] for k in ("skill", "case_file", "source", "status", "failures", "detail")} for c in components.latest(conn, r["id"])],
+                "gate": (r["gate"] or {}).get("decision")})
