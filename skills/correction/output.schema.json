@@ -1,0 +1,69 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "replacements",
+    "notice",
+    "summary"
+  ],
+  "properties": {
+    "replacements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sentence",
+          "sentences"
+        ],
+        "properties": {
+          "sentence": {
+            "type": "integer"
+          },
+          "sentences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "kind",
+                "claims"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "description": "Uma frase."
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "fact",
+                    "transition",
+                    "limitation"
+                  ],
+                  "description": "fact: afirma algo e tem de citar afirmações; transition: liga ou anuncia, sem factos nem números; limitation: diz o que não se sabe."
+                },
+                "claims": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Keys das afirmações em que a frase assenta."
+                }
+              }
+            },
+            "description": "As frases que substituem esta; vazio para a retirar."
+          }
+        }
+      }
+    },
+    "notice": {
+      "type": "string",
+      "description": "Nota de correção para o leitor: o que estava errado e o que foi corrigido."
+    },
+    "summary": {
+      "type": "string"
+    }
+  }
+}

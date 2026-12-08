@@ -1,0 +1,14 @@
+name: correction
+version: "0.1.0"
+purpose: >
+  Correct an article (PRD §25): given a correction to a claim or a piece of evidence, the claims it affects and the
+  sentences that rest on them, rewrite only those sentences and write the reader-facing correction notice. Code keeps
+  every other sentence unchanged, re-maps claims and runs the article-level checks; the new version goes to review.
+stage: correct
+tools: []
+output_language: pt-PT
+quality_criteria:
+  - Só as frases afetadas mudam; o resto do artigo fica igual.
+  - Nenhuma frase substituta assenta numa afirmação retirada ou diz o que a correção desmentiu.
+  - Os números das frases substitutas estão nas afirmações que citam.
+  - A nota de correção diz ao leitor o que estava errado e o que foi corrigido, sem minimizar.

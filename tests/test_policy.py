@@ -30,6 +30,8 @@ def test_closed_is_never_the_default_outcome():
     p = pol.load_policy()
     assert "closed" not in {p.next_state(d) for d in pol.DECISIONS}
     assert "closed" not in {p.research_next_state(r) for r in pol.STOP_REASONS}
+    assert "closed" not in set(p.review["next_state"].values()) | {p.data["approval"]["reject_state"]}
+    assert "approved" not in set(p.review["next_state"].values())     # only a person approves
 
 
 @pytest.mark.parametrize("mutate", [
@@ -43,6 +45,12 @@ def test_closed_is_never_the_default_outcome():
     lambda d: d["research"].update(max_cost_share=1.5),
     lambda d: d["research"].update(stall_iterations=0),
     lambda d: d["stages"].pop("search"),
+    lambda d: d["review"]["next_state"].pop("rejected"),
+    lambda d: d["review"].update(blocking_severities=["fatal"]),
+    lambda d: d["drafting"].update(response_statement="Sem resposta."),
+    lambda d: d["drafting"]["contraditorio_on"].append("gossip"),
+    lambda d: d["approval"]["return_to"].append("approved"),
+    lambda d: d["stages"].pop("review"),
 ])
 def test_bad_policy_is_rejected(tmp_path, mutate):
     data = yaml.safe_load(pol.POLICY_PATH.read_text())

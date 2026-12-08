@@ -1,0 +1,168 @@
+# Illustrative only: a made-up municipality and contract (the analysis example), to show the shape of an article.
+input:
+  subject: Contrato de iluminação pública do Município X
+  main_question: Porque aumentou o preço do contrato de iluminação pública depois de assinado?
+  content_types:
+  - factual_news
+  - explainer
+  - analysis
+  - data_story
+  - comparative
+  - follow_up
+  - investigation_dossier
+  - briefing
+  analysis:
+    summary: A câmara aprovou uma revisão extraordinária de preços de 48.200,00 euros num contrato de 612.000,00 euros (7,9%). O motivo declarado
+      é o aumento do custo dos materiais; não há evidência independente.
+    gaps:
+    - Documentos de custos que fundamentam a revisão.
+    - Resposta da câmara sobre a verificação dos requisitos legais.
+    contradictions: []
+    human_review_triggers:
+    - named_company_contract_change
+  claims:
+  - key: C1
+    text: O contrato de iluminação pública foi celebrado por 612.000,00 euros.
+    class: documented_fact
+    attributed_to: ''
+    limitation: ''
+    check_status: passed
+    depends_on: []
+    calculation: null
+    evidence:
+    - stance: supports
+      quote: 'contract_price: 612000.00 (documented)'
+      ref: radar:contract:900001
+      url: https://base.example/contrato/900001
+      publisher: News Radar
+      title: Iluminação pública
+  - key: C2
+    text: A câmara aprovou uma revisão extraordinária de preços de 48.200,00 euros.
+    class: documented_fact
+    attributed_to: ''
+    limitation: A notícia do Jornal de X cita a ata; não é confirmação independente.
+    check_status: passed
+    depends_on: []
+    calculation: null
+    evidence:
+    - stance: supports
+      quote: a revisão extraordinária de preços no valor de 48.200,00 euros
+      ref: doc:doc_ex2
+      url: https://cm-x.example/atas/2026-03-10.pdf
+      publisher: Câmara Municipal de X
+      title: Ata n.º 6/2026
+  - key: C3
+    text: A revisão aprovada corresponde a 7,9% do preço inicial do contrato.
+    class: documented_fact
+    attributed_to: ''
+    limitation: ''
+    check_status: passed
+    depends_on:
+    - C1
+    - C2
+    calculation: K1
+    evidence: []
+  - key: C4
+    text: Segundo a ata, a revisão deve-se ao aumento do custo dos materiais e foi aprovada ao abrigo do Decreto-Lei n.º 36/2022.
+    class: attributed
+    attributed_to: Câmara Municipal de X
+    limitation: Declaração da parte interessada; os custos do empreiteiro não são públicos.
+    check_status: passed
+    depends_on: []
+    calculation: null
+    evidence:
+    - stance: supports
+      quote: ao abrigo do Decreto-Lei n.º 36/2022, por aumento do custo dos materiais
+      ref: doc:doc_ex2
+      url: https://cm-x.example/atas/2026-03-10.pdf
+      publisher: Câmara Municipal de X
+      title: Ata n.º 6/2026
+  - key: C5
+    text: Não se sabe se os requisitos do Decreto-Lei n.º 36/2022 se verificavam neste contrato.
+    class: unknown
+    attributed_to: ''
+    limitation: Exigiria os documentos de custos do empreiteiro ou um pedido de informação à câmara.
+    check_status: passed
+    depends_on:
+    - C4
+    calculation: null
+    evidence: []
+  calculations:
+  - key: K1
+    description: Revisão de preços em percentagem do preço contratual inicial.
+    expression: revisao / preco * 100
+    inputs:
+    - name: revisao
+      value: '48200.00'
+      claim: C2
+    - name: preco
+      value: '612000.00'
+      claim: C1
+    result: '7.9'
+    unit: '%'
+  contraditorio:
+    required: true
+    triggers:
+    - named_company_contract_change
+  previous_version: null
+  limits:
+    max_sentences: 60
+output:
+  story_brief:
+    news: O Município X aprovou uma revisão extraordinária de preços de 48.200,00 euros no contrato de iluminação pública.
+    relevance: Dinheiro público acrescentado a um contrato depois de assinado, com fundamento que não foi demonstrado publicamente.
+    audience: Residentes do Município X.
+    new_information: O peso da revisão no preço do contrato e a falta de documentos públicos sobre os custos.
+    essential_claims:
+    - C2
+    - C3
+    - C4
+    context: O regime legal invocado permite rever preços quando os custos sobem; não se sabe se os requisitos se verificavam.
+    limitations: Os custos do empreiteiro não são públicos.
+    content_type: factual_news
+  headline:
+    text: Município X paga mais 48.200 euros pela iluminação pública
+    kind: fact
+    claims:
+    - C2
+  subheadline:
+  - text: A revisão de preços corresponde a 7,9% do contrato; a câmara invoca o aumento do custo dos materiais.
+    kind: fact
+    claims:
+    - C3
+    - C4
+  lead:
+  - text: A câmara aprovou uma revisão extraordinária de preços de 48.200,00 euros no contrato de iluminação pública.
+    kind: fact
+    claims:
+    - C2
+  body:
+  - sentences:
+    - text: O contrato tinha sido celebrado por 612.000,00 euros.
+      kind: fact
+      claims:
+      - C1
+    - text: A revisão corresponde a 7,9% desse valor.
+      kind: fact
+      claims:
+      - C3
+  - sentences:
+    - text: Segundo a ata, a revisão deve-se ao aumento do custo dos materiais e foi aprovada ao abrigo do Decreto-Lei n.º 36/2022.
+      kind: fact
+      claims:
+      - C4
+  limitations:
+  - text: 'Não se sabe se os requisitos do Decreto-Lei n.º 36/2022 se verificavam neste contrato: os custos do empreiteiro não são públicos.'
+    kind: limitation
+    claims:
+    - C5
+  information_request:
+    targets:
+    - Câmara Municipal de X
+    questions:
+    - Que documentos demonstram o aumento do custo dos materiais?
+    - Como foram verificados os requisitos do Decreto-Lei n.º 36/2022?
+    draft: 'Exmos. Senhores, no âmbito de um trabalho jornalístico sobre a revisão extraordinária de preços do contrato de iluminação pública
+      aprovada a 10 de março de 2026, solicitamos: 1) os documentos que demonstram o aumento do custo dos materiais; 2) como foram verificados
+      os requisitos do Decreto-Lei n.º 36/2022.'
+  notes_for_reviewer: C4 é a versão da câmara e está escrita como tal; a limitação vem de C5.

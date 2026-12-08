@@ -7,7 +7,7 @@ An investigation and editorial intelligence agent. It takes a subject (from News
 
 ## Status
 
-Increment 4 of 6: claims, analysis and deterministic checks. A subject can be assessed, planned, researched and analysed: research records evidence as quotes checked against archived text; analysis turns it into classed claims and calculations; code checks quotes, numbers, calculations and support before anything may be drafted. No writing or review yet. Everything so far has run against a fake model only.
+Increment 5 of 6: draft, review, approval and correction. A subject can be taken from assessment to an approved article: research records evidence as quotes checked against archived text; analysis turns it into classed claims and calculations; code checks them; the article is written as sentences mapped to claims and checked again; a separate review and then a person decide; a correction produces a new version with the affected claims and sentences listed. Everything so far has run against a fake model only.
 
 ## Setup
 
@@ -46,6 +46,17 @@ journalist analyse asg_…                         # claims, calculations and ch
 journalist claims asg_… [--version N]            # claims with class, evidence, dependencies, check status
 journalist check asg_… [--all]                   # re-run the deterministic checks (no model call; exit 2 if any fails)
 journalist affected evd_…                        # claims that rest on a piece of evidence
+journalist draft asg_…                           # write or revise the article, then the article checks (one model call)
+journalist story asg_… [--version N] [--markdown]  # sentence-to-claim map, checks and review; or the article for a reader
+journalist versions asg_…                        # story versions
+journalist review asg_…                          # critical review against the original evidence (one model call)
+journalist approve asg_… [--editor NAME] [--note …]  # a person approves the latest version
+journalist reject asg_… --note …                 # a person rejects it (suspended)
+journalist return asg_… --to drafting --note …   # a person sends it back to an earlier stage
+journalist correct asg_… --claim C3 --text … --reason …   # or --withdraw; or --evidence evd_… (one model call)
+journalist corrections asg_…                     # corrections with affected claims and sentences
+journalist actions asg_…                         # approvals, rejections, returns
+journalist followups asg_…                       # follow-ups proposed by review
 journalist skills                                # skills and their versions
 journalist radar item itm_…                      # one notice item
 journalist llm ping                              # one minimal model request, logged
@@ -76,4 +87,11 @@ journalist llm spend [asg_…]                     # calls, tokens and cost
 - **Calculations** are an arithmetic expression over named inputs, each input tied to a claim. Code computes the result (`tools/calc.py`, decimal arithmetic, nothing but arithmetic parses); the model's own result is only compared and a difference is recorded.
 - **Checks** (`src/journalist/checks.py`) run right after, with no model: each quote is re-read from the archive (and the archived file re-hashed) or from News Radar; each claim has what its class requires; every number in a claim is in its evidence, a claim it depends on or its calculation (`tools/numbers.py` reads Portuguese number formats and accepts visible rounding); each calculation re-run gives the stored result; supporting evidence is grouped by origin (same file, publisher, News Radar record, or a relation the analysis declared) and counted once per origin; claims classed as inference, hypothesis, estimate or attributed are flagged when worded as plain assertions.
 - A result is pass, fail, warn or skip. A claim fails if a check on it fails, or on evidence it cites, its calculation, or a claim it depends on. With no failure the assignment moves to `drafting`; otherwise it stays in `verifying` and the next `analyse` is shown the failures (`checks.next_state` in the policy). Warnings are for the reviewer and do not block.
-- The article-level checks of technical-discovery §4.4 (every sentence maps to a claim, every number in the article maps to a claim) come with the article in increment 5.
+
+## Draft, review, approval, correction
+
+- **Draft** (`journalist draft`, `editorial-writing` skill) works from `drafting` once the latest analysis passed its checks. The model answers the story brief of PRD §16.1 and writes headline, subheadline, lead, body and limitations as sentences, each a `fact` (mapped to claims), `transition` or `limitation`. Code drops claim keys that are not checked claims, adds the contraditório statement from the policy when there is an information request (the agent never contacts anyone, so the model does not word it), and stores a new story version. Nothing is ever edited in place.
+- **Article checks** (`checks.run_story`): fact sentences map to at least one claim, headline and lead are fact sentences, every number in a sentence stands for a value of a claim it maps to, every mapped claim passed its claim checks, the contraditório is there when the policy's triggers apply. Warnings: sentences resting on inferences or attributed claims worded as plain assertions, headline claims not stated in the text, too many unmapped sentences, gaps with no limitations. Passed: `reviewing`; failed: stays in `drafting`, and the next draft is shown the failures.
+- **Review** (`journalist review`, `adversarial-review` skill) runs in its own call with the article, the claims with their original quotes, the calculations and the non-passing checks; never the drafting conversation. It answers every PRD §17.1 question, records findings tied to sentences and claims, judges information gain and proposes follow-ups and a §17.3 outcome. Code will not let it pass a version with failed checks or a blocker; after `review.max_rounds` rounds of corrections a person decides. During the MVP every ready version goes to `awaiting_human_review`.
+- **Human actions** (`approve`, `reject`, `return`) are `human_action` rows. Approval needs a reviewed latest version with passed claim and article checks, and a note when the review did not say ready. `workspace.transition` refuses `approved` without that row.
+- **Correction** (`journalist correct`): a person names a claim (new text or class, or withdraw) or evidence (withdraw). Code finds the affected claims through dependencies and the sentences resting on them, copies the analysis with the change and re-runs the claim checks; the `correction` skill rewrites only those sentences and writes the reader-facing notice; every other sentence is copied unchanged. The version goes to `corrected`, then review and a person again. `journalist story --markdown` shows the notices.

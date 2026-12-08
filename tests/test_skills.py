@@ -8,7 +8,7 @@ from tests.fakes import assessment_output
 
 
 def test_shipped_skills_load_with_examples_and_cases():
-    assert skills.available() == ["analysis", "newsworthiness", "research-planning", "research-step"]
+    assert skills.available() == ["adversarial-review", "analysis", "correction", "editorial-writing", "newsworthiness", "research-planning", "research-step"]
     for name in skills.available():
         s = skills.load(name)
         assert s.examples and s.cases, name

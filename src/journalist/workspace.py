@@ -44,12 +44,26 @@ def transition(conn: psycopg.Connection, assignment_id: str, to_state: str, reas
             raise LookupError(f"no assignment {assignment_id}")
         if row["state"] == "closed":
             raise ValueError(f"assignment {assignment_id} is closed")
+        if to_state == "approved" and not _approved_latest(conn, assignment_id):
+            raise ValueError(f"assignment {assignment_id}: only a person approves, and only the latest story version (journalist approve)")
         conn.execute("UPDATE assignment SET state = %s, updated_at = now() WHERE id = %s", (to_state, assignment_id))
         conn.execute(
             "INSERT INTO state_transition (assignment_id, from_state, to_state, reason, actor) VALUES (%s, %s, %s, %s, %s)",
             (assignment_id, row["state"], to_state, reason, actor),
         )
     return get_assignment(conn, assignment_id)
+
+
+def _approved_latest(conn: psycopg.Connection, assignment_id: str) -> bool:
+    """PRD §18, technical-discovery §7.3: no story reaches `approved` without a human approval of its latest version."""
+    return conn.execute(
+        """
+        SELECT 1 FROM human_action h
+        WHERE h.assignment_id = %(a)s AND h.action = 'approve' AND h.story_version_id =
+              (SELECT id FROM story_version WHERE assignment_id = %(a)s ORDER BY version DESC LIMIT 1)
+        """,
+        {"a": assignment_id},
+    ).fetchone() is not None
 
 
 def history(conn: psycopg.Connection, assignment_id: str) -> list[dict]:
@@ -216,16 +230,24 @@ def get_check_run(conn: psycopg.Connection, assignment_id: str, run_id: str | No
     run = conn.execute(
         """
         SELECT * FROM check_run WHERE assignment_id = %(a)s AND (%(r)s::text IS NULL OR id = %(r)s)
+              AND (%(r)s::text IS NOT NULL OR story_version_id IS NULL)
         ORDER BY created_at DESC, id DESC LIMIT 1
         """,
         {"a": assignment_id, "r": run_id},
     ).fetchone()
+    return _with_results(conn, run)
+
+
+def _with_results(conn: psycopg.Connection, run: dict | None) -> dict | None:
     if run is None:
         return None
     run["results"] = conn.execute(
         """
-        SELECT r.check_name, r.subject_kind, r.subject_id, coalesce(c.key, k.key, r.subject_id) AS subject, r.status, r.detail
+        SELECT r.check_name, r.subject_kind, r.subject_id,
+               coalesce(c.key, k.key, 'S' || ss.ordinal, CASE WHEN r.subject_kind = 'story' THEN 'story' END, r.subject_id) AS subject,
+               r.status, r.detail
         FROM check_result r LEFT JOIN claim c ON c.id = r.subject_id LEFT JOIN calculation k ON k.id = r.subject_id
+        LEFT JOIN story_sentence ss ON ss.id = r.subject_id
         WHERE r.check_run_id = %s ORDER BY r.id
         """,
         (run["id"],),
@@ -254,3 +276,117 @@ def affected_by_evidence(conn: psycopg.Connection, evidence_id: str) -> list[dic
         """,
         {"e": evidence_id},
     ).fetchall()
+
+
+def affected_by_claim(conn: psycopg.Connection, claim_id: str) -> list[dict]:
+    """A claim and the claims of its analysis that depend on it, directly or not (PRD §14.3), with `distance`."""
+    return conn.execute(
+        """
+        WITH RECURSIVE hit (claim_id, distance) AS (
+            SELECT %(c)s::text, 0
+            UNION
+            SELECT cd.claim_id, hit.distance + 1 FROM claim_dependency cd JOIN hit ON hit.claim_id = cd.depends_on_id
+            WHERE hit.distance < 50
+        )
+        SELECT c.id, c.key, c.text, c.epistemic_class, min(hit.distance) AS distance
+        FROM hit JOIN claim c ON c.id = hit.claim_id GROUP BY c.id, c.key, c.text, c.epistemic_class
+        ORDER BY distance, c.key
+        """,
+        {"c": claim_id},
+    ).fetchall()
+
+
+def latest_claim_check_run(conn: psycopg.Connection, analysis_id: str) -> dict | None:
+    return conn.execute(
+        "SELECT * FROM check_run WHERE analysis_id = %s AND story_version_id IS NULL ORDER BY created_at DESC, id DESC LIMIT 1",
+        (analysis_id,),
+    ).fetchone()
+
+
+# --- Stories, reviews, human actions, corrections (increment 5) ------------------------------------------
+
+
+def get_story_version(conn: psycopg.Connection, assignment_id: str, version: int | None = None) -> dict | None:
+    """A story version (latest unless given) with its sentences in reading order, each with the claim keys and ids it
+    maps to."""
+    v = conn.execute(
+        """
+        SELECT * FROM story_version WHERE assignment_id = %(a)s AND (%(v)s::int IS NULL OR version = %(v)s)
+        ORDER BY version DESC LIMIT 1
+        """,
+        {"a": assignment_id, "v": version},
+    ).fetchone()
+    if v is None:
+        return None
+    v["sentences"] = conn.execute("SELECT * FROM story_sentence WHERE story_version_id = %s ORDER BY ordinal", (v["id"],)).fetchall()
+    links = conn.execute(
+        """
+        SELECT sc.sentence_id, c.id, c.key FROM story_claim sc JOIN story_sentence s ON s.id = sc.sentence_id
+        JOIN claim c ON c.id = sc.claim_id WHERE s.story_version_id = %s ORDER BY c.created_at, c.key
+        """,
+        (v["id"],),
+    ).fetchall()
+    for s in v["sentences"]:
+        mine = [link for link in links if link["sentence_id"] == s["id"]]
+        s["claims"] = [link["key"] for link in mine]
+        s["claim_ids"] = [link["id"] for link in mine]
+    return v
+
+
+def story_versions(conn: psycopg.Connection, assignment_id: str) -> list[dict]:
+    return conn.execute(
+        """
+        SELECT v.id, v.version, v.kind, v.content_type, v.analysis_id, v.correction_id, v.created_at,
+               (SELECT text FROM story_sentence WHERE story_version_id = v.id AND part = 'headline' ORDER BY ordinal LIMIT 1) AS headline
+        FROM story_version v WHERE v.assignment_id = %s ORDER BY v.version
+        """,
+        (assignment_id,),
+    ).fetchall()
+
+
+def latest_story_check_run(conn: psycopg.Connection, story_version_id: str) -> dict | None:
+    run = conn.execute(
+        "SELECT * FROM check_run WHERE story_version_id = %s ORDER BY created_at DESC, id DESC LIMIT 1", (story_version_id,)
+    ).fetchone()
+    return _with_results(conn, run)
+
+
+def get_review(conn: psycopg.Connection, assignment_id: str, story_version_id: str | None = None) -> dict | None:
+    """The latest review (of one story version, if given) with its findings."""
+    r = conn.execute(
+        """
+        SELECT * FROM review WHERE assignment_id = %(a)s AND (%(v)s::text IS NULL OR story_version_id = %(v)s)
+        ORDER BY created_at DESC, id DESC LIMIT 1
+        """,
+        {"a": assignment_id, "v": story_version_id},
+    ).fetchone()
+    if r is None:
+        return None
+    r["findings"] = conn.execute("SELECT * FROM review_finding WHERE review_id = %s ORDER BY ordinal", (r["id"],)).fetchall()
+    return r
+
+
+def human_actions(conn: psycopg.Connection, assignment_id: str) -> list[dict]:
+    return conn.execute(
+        """
+        SELECT h.*, v.version AS story_version FROM human_action h LEFT JOIN story_version v ON v.id = h.story_version_id
+        WHERE h.assignment_id = %s ORDER BY h.created_at, h.id
+        """,
+        (assignment_id,),
+    ).fetchall()
+
+
+def corrections(conn: psycopg.Connection, assignment_id: str) -> list[dict]:
+    return conn.execute(
+        """
+        SELECT c.*, fv.version AS from_version, tv.version AS to_version
+        FROM correction c JOIN story_version fv ON fv.id = c.from_story_version_id
+        LEFT JOIN story_version tv ON tv.id = c.to_story_version_id
+        WHERE c.assignment_id = %s ORDER BY c.created_at, c.id
+        """,
+        (assignment_id,),
+    ).fetchall()
+
+
+def followups(conn: psycopg.Connection, assignment_id: str) -> list[dict]:
+    return conn.execute("SELECT * FROM followup WHERE assignment_id = %s ORDER BY created_at, id", (assignment_id,)).fetchall()

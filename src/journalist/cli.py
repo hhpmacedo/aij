@@ -12,6 +12,10 @@ from journalist.engine import analyse as analyse_engine
 from journalist.engine.assess import assess as run_assess
 from journalist.engine.plan import plan as run_plan
 from journalist.engine import research as research_engine
+from journalist.engine import approval, story as story_engine
+from journalist.engine import correct as correct_engine
+from journalist.engine import draft as draft_engine
+from journalist.engine import review as review_engine
 from journalist.policy import load_policy
 
 app = typer.Typer(no_args_is_help=True, help="AI Journalist")
@@ -281,6 +285,157 @@ def affected(evidence_id: str):
     """Current claims that rest on a piece of evidence, directly or through other claims (PRD §14.3)."""
     with _conn() as conn:
         _print(workspace.affected_by_evidence(conn, evidence_id))
+
+
+# --- Draft, review, approval, correction (increment 5) ---------------------------------------------------
+
+
+def _story_view(conn, assignment_id: str, v: dict, run: dict | None = None) -> dict:
+    run = run or workspace.latest_story_check_run(conn, v["id"])
+    review = workspace.get_review(conn, assignment_id, v["id"])
+    return {
+        **{k: v[k] for k in ("id", "version", "kind", "content_type", "story_brief", "information_request", "corrections", "notes_for_reviewer", "rejected")},
+        "sentences": [{k: s[k] for k in ("ordinal", "part", "paragraph", "kind", "text", "claims")} for s in v["sentences"]],
+        "checks": _check_view(run) if run else None,
+        "review": {k: review[k] for k in ("id", "outcome", "proposed_outcome", "adjustments", "summary", "information_gain", "human_review_triggers", "rejected")}
+        | {"findings": [{k: f[k] for k in ("ordinal", "question", "severity", "sentences", "claims", "detail", "suggestion")} for f in review["findings"]]}
+        if review else None,
+    }
+
+
+def _draft(conn, client, radar, assignment_id, *, policy, default_model):
+    return draft_engine.draft(conn, client, radar, assignment_id, policy=policy, default_model=default_model)
+
+
+@app.command("draft")
+def draft(assignment_id: str):
+    """Write the article from the checked claims (PRD §16), or revise the latest version, then run the article checks. One model call."""
+    out = _stage(_draft, assignment_id)
+    with _conn() as conn:
+        _print(_story_view(conn, assignment_id, out.story_version, out.check_run) | {"state": out.state})
+
+
+@app.command("story")
+def story(
+    assignment_id: str,
+    version: int = typer.Option(None, help="Story version; latest if omitted"),
+    markdown: bool = typer.Option(False, "--markdown", help="Render for a reader instead of the sentence-to-claim map"),
+):
+    """A story version: sentences with the claims each maps to, its checks and review; or the article as Markdown."""
+    with _conn() as conn:
+        v = _found(workspace.get_story_version(conn, assignment_id, version), f"story for {assignment_id}")
+        if markdown:
+            typer.echo(story_engine.render(conn, assignment_id, load_policy(), v["version"]))
+        else:
+            _print(_story_view(conn, assignment_id, v))
+
+
+@app.command("versions")
+def versions(assignment_id: str):
+    """Story versions of an assignment, with kind and headline."""
+    with _conn() as conn:
+        _found(workspace.get_assignment(conn, assignment_id), assignment_id)
+        _print(workspace.story_versions(conn, assignment_id))
+
+
+def _review(conn, client, radar, assignment_id, *, policy, default_model):
+    return review_engine.review(conn, client, _radar_or_none(radar), assignment_id, policy=policy, default_model=default_model)
+
+
+@app.command("review")
+def review(assignment_id: str):
+    """Critical review of the latest story version (PRD §17), against the original evidence. One model call."""
+    out = _stage(_review, assignment_id)
+    r = out.review
+    _print({k: r[k] for k in ("id", "outcome", "proposed_outcome", "adjustments", "summary", "information_gain", "human_review_triggers", "rejected")}
+           | {"findings": [{k: f[k] for k in ("ordinal", "question", "severity", "sentences", "claims", "detail", "suggestion")} for f in r["findings"]],
+              "state": out.state})
+
+
+def _human(fn, assignment_id: str, **kwargs):
+    with _conn() as conn:
+        try:
+            _print(fn(conn, assignment_id, policy=load_policy(), **kwargs))
+        except (LookupError, ValueError) as exc:
+            typer.echo(f"{type(exc).__name__}: {exc}", err=True)
+            raise typer.Exit(1)
+
+
+@app.command("approve")
+def approve(
+    assignment_id: str,
+    editor: str = typer.Option(None, help="Who approves; defaults to the login name"),
+    note: str = typer.Option("", help="Required when the review outcome is not ready_for_approval"),
+):
+    """Approve the latest story version (PRD §18). Needs a review and passed claim and article checks."""
+    _human(approval.approve, assignment_id, actor=editor or getpass.getuser(), note=note)
+
+
+@app.command("reject")
+def reject(assignment_id: str, note: str = typer.Option(..., help="Why"), editor: str = typer.Option(None, help="Defaults to the login name")):
+    """Reject the story; the assignment is suspended by the policy (closing is left to a person)."""
+    _human(approval.reject, assignment_id, actor=editor or getpass.getuser(), note=note)
+
+
+@app.command("return")
+def send_back(
+    assignment_id: str,
+    to: str = typer.Option(..., "--to", help="drafting, analysing, researching or planning (policy approval.return_to)"),
+    note: str = typer.Option(..., help="What to change; shown to the next draft when returning to drafting"),
+    editor: str = typer.Option(None, help="Defaults to the login name"),
+):
+    """Send an assignment back to an earlier stage, with a note."""
+    _human(approval.send_back, assignment_id, to_state=to, actor=editor or getpass.getuser(), note=note)
+
+
+def _correct(conn, client, radar, assignment_id, *, policy, default_model, **kwargs):
+    return correct_engine.correct(conn, client, _radar_or_none(radar), assignment_id, policy=policy, default_model=default_model, **kwargs)
+
+
+@app.command("correct")
+def correct(
+    assignment_id: str,
+    reason: str = typer.Option(..., help="What was wrong, for the record and the reader-facing notice"),
+    claim: str = typer.Option(None, help="Key of the claim to correct (latest analysis)"),
+    evidence: str = typer.Option(None, help="Id of evidence that no longer holds (evd_...); it is withdrawn"),
+    text: str = typer.Option(None, help="Corrected claim text"),
+    cls: str = typer.Option(None, "--class", help="Corrected epistemic class"),
+    withdraw: bool = typer.Option(False, help="Withdraw the claim"),
+    editor: str = typer.Option(None, help="Defaults to the login name"),
+):
+    """Correct a claim or withdraw evidence (PRD §25): new analysis and story versions, affected claims and sentences listed. One model call."""
+    out = _stage(_correct, assignment_id, actor=editor or getpass.getuser(), reason=reason, claim=claim, evidence=evidence, text=text, cls=cls,
+                 withdraw=withdraw)
+    c = out.correction
+    with _conn() as conn:
+        _print({"correction": {k: c[k] for k in ("id", "target_kind", "target", "change", "reason", "affected_claims", "affected_sentences",
+                                                 "from_version", "to_version")},
+                "claim_checks": _check_view(out.claim_check_run), "story": _story_view(conn, assignment_id, out.story_version, out.check_run),
+                "state": out.state})
+
+
+@app.command("corrections")
+def corrections(assignment_id: str):
+    """Corrections recorded for an assignment, with the claims and sentences each affected."""
+    with _conn() as conn:
+        _found(workspace.get_assignment(conn, assignment_id), assignment_id)
+        _print(workspace.corrections(conn, assignment_id))
+
+
+@app.command("actions")
+def actions(assignment_id: str):
+    """What people did: approvals, rejections, returns."""
+    with _conn() as conn:
+        _found(workspace.get_assignment(conn, assignment_id), assignment_id)
+        _print(workspace.human_actions(conn, assignment_id))
+
+
+@app.command("followups")
+def followups(assignment_id: str):
+    """Things to follow up after a story, proposed by review."""
+    with _conn() as conn:
+        _found(workspace.get_assignment(conn, assignment_id), assignment_id)
+        _print(workspace.followups(conn, assignment_id))
 
 
 @app.command("skills")
