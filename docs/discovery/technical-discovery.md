@@ -118,6 +118,38 @@ As built (increment 4), on claims, since there is no article yet. One model call
 
 As built (increment 5), on the article. The drafting skill writes sentences and names the claims each rests on, so coverage is checked on a map the model declares and code verifies, not on sentence splitting. Coverage: every `fact` sentence maps to at least one claim; headline and lead are `fact`; transitions and limitations past a policy share warn. Numbers match: every number in a sentence stands for a value of a claim it maps to (its text, evidence, dependencies or calculation), with visible rounding. A sentence mapped to a claim that failed its checks fails. Language matches class: the same word-list heuristic per sentence (warns), and the review answers "proportionate language" and "facts separate from inference" with the evidence in front of it. Contraditório: required by policy triggers; the no-response sentence is written by code.
 
+### 4.5 Operating without a journalist (increment 5b)
+
+The owner asked that the system assume there may be no journalist. The agent never contacted anyone before this
+either, but two steps assumed a person would: research stopped on `needs_human_contact` and waited, and the article
+said a request for comment had been prepared for someone to send. The policy now has a `mode`:
+
+| | `journalist` | `no_journalist` (default) |
+|---|---|---|
+| Who contacts people | A person, from drafts the agent prepares | Nobody |
+| Research stops on `needs_human_contact` | `awaiting_human_review` | `analysing`; what is missing becomes a gap |
+| A question can be marked answered | With any evidence | Only when triangulated (below); otherwise it stays `partially_answered` |
+| Claim checks | As in increment 4 | Plus `triangulation`: a `documented_fact` fails without it |
+| Contraditório in the article | "a request was prepared, not sent, no answer" | "they were not contacted" and "what stayed open with them: …", both in the policy's words |
+| Disclosure under every version | AI disclosure | AI disclosure and "nobody involved was contacted to verify this" |
+
+**Triangulation signal.** Supporting evidence is triangulated when it includes a primary record (a News Radar record,
+or a source whose kind is in `triangulation.primary_kinds`: minutes, BASE, legislation, funding programme, court or
+audit, official data) or comes from at least `min_independent_origins` (2) independent origins, grouped as in the
+independence check. Each research step is shown the signal per question; the analysis is told the rule; the review
+answers it under "verifiable claims". A fact that only one press report supports must be classed `attributed`
+("segundo …") or lower.
+
+**Right of reply without contact.** The drafting skill names who is concerned and what would have been asked; code
+publishes both. Research and drafting look for the position those concerned have already taken in public
+(statements, minutes, press) and use it as attributed claims, never as a reply to this article. A new
+`no_contact_claims` check fails any sentence saying the agent contacted or heard from someone, and warns on other
+contact wording.
+
+**What it does not change.** Approval is still a person's (`autonomy.auto_publish: false`): no journalist does not
+mean no editor. The mode a version was written in is stored with it (`story_version.verification_mode`), so the
+article says the right thing after the policy changes. `AIJ_MODE` overrides the policy's mode for a run.
+
 ---
 
 ## 5. Information model
@@ -209,7 +241,7 @@ Notice item 9.3 of 2026-05-28: "Requalificação do Rossio de São Brás, fase 0
 
 ## 8. Evaluation
 
-Component by component (§28.4), each with fixed cases under `skills/<name>/cases/`. End to end against baselines 1–3 of §28.1 on the reference set, with claim-level labels for accuracy and traceability. Run by `journalist evaluate`, results stored with the versions of the skills, policy and model used.
+Component by component (§28.4), each with fixed cases under `skills/<name>/cases/`. End to end against baselines 1–3 of §28.1 on the reference set, with claim-level labels for accuracy and traceability. Run by `journalist evaluate`, results stored with the versions of the skills, policy and model used, and the mode (§4.5). Without a journalist, the end-to-end run is in `no_journalist` mode and adds two measures: the share of facts triangulated, and whether each article's no-contact statements match what was done.
 
 ---
 
@@ -229,7 +261,13 @@ Component by component (§28.4), each with fixed cases under `skills/<name>/case
 | 3 | Research loop, source archive, evidence | Built with a fake model and fake search; not yet run against a real one |
 | 4 | Claims, analysis, deterministic checks | Built with a fake model; checks at claim level, the article-level ones come with increment 5 |
 | 5 | Draft, review, approval, correction | Built with a fake model; article-level checks included |
+| 5b | Operating without a journalist: `no_journalist` mode, triangulation signals and check, no-contact statements (§4.5) | Built with a fake model |
 | 6 | Evaluation and decision gate before REST/MCP and the workspace GUI | |
+
+5b comes before 6 because evaluation has to measure the system in the mode it will run in. Triangulation changes which
+claims pass and how they are classed, so claim-level accuracy and traceability labels taken before it would not
+describe the system after it. It also removes the evaluation's dependence on a journalist being available (§11,
+question 3): baseline 4 becomes optional, and the end-to-end evaluation runs in `no_journalist` mode by default.
 
 ---
 
@@ -237,6 +275,6 @@ Component by component (§28.4), each with fixed cases under `skills/<name>/case
 
 1. Who is the editor for approvals and for labelling the reference set?
 2. Spending ceiling per investigation, as a hard stop.
-3. Is a journalist available for baseline 4 and blind review, and when?
+3. Is a journalist available for baseline 4 and blind review, and when? The system no longer depends on the answer (§4.5): without one, baseline 4 is dropped and blind review falls to the editor.
 4. Confirm the slice case (§7.1) and the negative case (§7.2).
 5. Model access: the code uses the default credentials of the Anthropic SDK (`ant auth login` or `ANTHROPIC_API_KEY`). None were present, so `journalist llm ping` has not been run.

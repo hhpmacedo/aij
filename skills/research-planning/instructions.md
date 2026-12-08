@@ -29,5 +29,8 @@ editorial, os documentos já conhecidos e o orçamento. Escreves o brief que vai
 - Escreve em português de Portugal, de forma direta.
 - Só cites refs que existam nos documentos de entrada.
 - O agente não contacta pessoas. Quando uma pergunta só se responde perguntando a alguém, diz isso nas
-  limitações; um humano poderá enviar um pedido de informação.
+  limitações. Em modo `journalist` (ver `mode` na política), um humano poderá enviar um pedido de informação.
+  Em modo `no_journalist` ninguém o fará: reformula a pergunta para o que fontes públicas podem mostrar (o que
+  a entidade já declarou, o que outro registo confirma) e indica fontes independentes entre si que permitam
+  triangular cada facto.
 - Tem em conta o orçamento: prefere poucas perguntas boas a muitas fracas.

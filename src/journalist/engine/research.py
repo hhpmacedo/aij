@@ -19,7 +19,7 @@ import time
 import psycopg
 from psycopg.types.json import Jsonb
 
-from journalist import llm, skills, workspace
+from journalist import checks, llm, skills, workspace
 from journalist.engine import context
 from journalist.ids import new_id
 from journalist.policy import Policy
@@ -142,8 +142,8 @@ def _open_run(conn, assignment: dict, brief: dict, policy: Policy, actor: str) -
         else:
             run_id = new_id("run")
             conn.execute(
-                "INSERT INTO research_run (id, assignment_id, brief_id, policy_version) VALUES (%s, %s, %s, %s)",
-                (run_id, aid, brief["id"], policy.version),
+                "INSERT INTO research_run (id, assignment_id, brief_id, policy_version, verification_mode) VALUES (%s, %s, %s, %s, %s)",
+                (run_id, aid, brief["id"], policy.version, policy.mode),
             )
         if assignment["state"] != "researching":
             workspace.transition(conn, aid, "researching", f"research run {run_id} on brief v{brief['version']}", actor)
@@ -316,6 +316,7 @@ def _step(conn, client, tools: Tools, policy: Policy, assignment: dict, brief: d
         (aid,),
     ).fetchall()
     chars = int(policy.research["document_chars"])
+    origins = question_origins(conn, aid, policy)
     data = {
         "subject": assignment["subject"],
         "main_question": brief["main_question"],
@@ -323,7 +324,8 @@ def _step(conn, client, tools: Tools, policy: Policy, assignment: dict, brief: d
                                          "completion_criteria", "potential_sources")},
         "questions": [
             {"ordinal": q["ordinal"], "text": q["text"], "category": q["category"], "priority": q["priority"],
-             "status": q["status"], "answer": q["answer"], "evidence": q["evidence"], "steps": q["steps"]}
+             "status": q["status"], "answer": q["answer"], "evidence": q["evidence"], "steps": q["steps"],
+             "origins": origins.get(q["id"], NO_ORIGINS)}
             for q in questions
         ],
         "hypotheses": [
@@ -431,8 +433,6 @@ def _step(conn, client, tools: Tools, policy: Policy, assignment: dict, brief: d
                  doc.get("source_document_id"), None if doc.get("source_document_id") else doc["ref"],
                  Jsonb(locator), quote, e["stance"], e["note"]),
             )
-        for q, u in q_updates:
-            conn.execute("UPDATE question SET status = %s, answer = %s, updated_at = now() WHERE id = %s", (u["status"], u["answer"], q["id"]))
         for h, u in h_updates:
             conn.execute("UPDATE hypothesis SET status = %s, status_reason = %s, updated_at = now() WHERE id = %s", (u["status"], u["reason"], h["id"]))
         next_ordinal = max(by_ordinal, default=0) + 1
@@ -452,6 +452,44 @@ def _step(conn, client, tools: Tools, policy: Policy, assignment: dict, brief: d
                 """,
                 (s["publisher"] or None, s["kind"], s["published_on"] or None, s["relation"], s["limitations"], doc["source_document_id"]),
             )
+        # In no_journalist mode triangulation is enforced on what is now recorded, this step's evidence and source notes included.
+        after = question_origins(conn, aid, policy) if policy.no_journalist else {}
+        held = []
+        for q, u in q_updates:
+            o = after.get(q["id"], NO_ORIGINS)
+            if policy.no_journalist and u["status"] == "answered" and not o["triangulated"]:
+                held.append({"question_update": u, "reason": "not triangulated: no primary record and "
+                             f"{o['independent']} independent origin(s), {policy.triangulation['min_independent_origins']} needed; "
+                             "kept as partially_answered"})
+                u = u | {"status": "partially_answered"}
+            conn.execute("UPDATE question SET status = %s, answer = %s, updated_at = now() WHERE id = %s", (u["status"], u["answer"], q["id"]))
+        if held:
+            conn.execute("UPDATE task SET rejected = rejected || %s WHERE id = %s", (Jsonb(held), task_id))
+
+
+# --- Triangulation ---------------------------------------------------------------------------------------
+
+NO_ORIGINS = {"independent": 0, "primary": False, "triangulated": False}
+
+
+def question_origins(conn, assignment_id: str, policy: Policy) -> dict[str, dict]:
+    """For each question with supporting evidence: how many independent origins it has, whether one is a primary
+    record, and whether that meets the policy's triangulation rule (checks.triangulation_status)."""
+    rows = conn.execute(
+        """
+        SELECT e.id, e.question_id, e.radar_ref, e.source_document_id, d.sha256, s.url, s.publisher, s.kind
+        FROM evidence e
+        LEFT JOIN source_document d ON d.id = e.source_document_id
+        LEFT JOIN source s ON s.id = d.source_id
+        WHERE e.assignment_id = %s AND e.stance = 'supports' AND e.question_id IS NOT NULL
+        ORDER BY e.created_at, e.id
+        """,
+        (assignment_id,),
+    ).fetchall()
+    by_question: dict[str, list[dict]] = {}
+    for r in rows:
+        by_question.setdefault(r["question_id"], []).append(r)
+    return {qid: checks.triangulation_status(ev, [], policy) for qid, ev in by_question.items()}
 
 
 # --- Tools -----------------------------------------------------------------------------------------------

@@ -228,7 +228,8 @@
       "additionalProperties": false,
       "required": [
         "required",
-        "triggers"
+        "triggers",
+        "mode"
       ],
       "properties": {
         "required": {
@@ -239,6 +240,14 @@
           "items": {
             "type": "string"
           }
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "journalist",
+            "no_journalist"
+          ],
+          "description": "no_journalist: ninguém vai contactar os visados; information_request diz quem são e o que ficaria por perguntar."
         }
       }
     },

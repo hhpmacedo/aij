@@ -3,7 +3,8 @@ article-level checks (technical-discovery §4.4).
 
 One model call (`editorial-writing` skill). Code flattens the output into sentences in reading order, drops claim keys
 that do not name a checked claim, adds the contraditório statement when there is an information request (the agent never
-contacts anyone, so the wording is the policy's, not the model's), stores a new story version and runs the checks.
+contacts anyone, so the wording is the policy's, not the model's; in no_journalist mode it says those named were not
+contacted and lists what would have been asked), stores a new story version and runs the checks.
 The same call revises the latest version after a review asking for corrections or a person's notes: it is shown the
 previous version with the check failures, the review findings and the notes.
 """
@@ -67,8 +68,8 @@ def draft(
     if request["targets"]:
         last = max((s["paragraph"] for s in sentences if s["part"] == "body"), default=0)
         at = max((i + 1 for i, s in enumerate(sentences) if s["part"] in ("headline", "subheadline", "lead", "body")), default=0)
-        sentences.insert(at, {"part": "body", "paragraph": last + 1, "kind": "response", "claims": [],
-                              "text": story.response_sentence(policy, request["targets"])})
+        for i, text in enumerate(story.response_sentences(policy, request)):
+            sentences.insert(at + i, {"part": "body", "paragraph": last + 1, "kind": "response", "claims": [], "text": text})
 
     version_id = story.store_version(
         conn, assignment_id, kind="draft" if previous is None else "revision", analysis_id=analysis["id"], skill_ref=skill.ref,
@@ -129,7 +130,7 @@ def _input(conn, policy: Policy, assignment: dict, brief: dict, analysis: dict, 
         "analysis": story.analysis_for_prompt(analysis),
         "claims": story.claims_for_prompt(conn, analysis["id"], policy, only_passed=True),
         "calculations": story.calculations_for_prompt(conn, analysis["id"]),
-        "contraditorio": {"required": bool(triggers), "triggers": triggers},
+        "contraditorio": {"required": bool(triggers), "triggers": triggers, "mode": policy.mode},
         "previous_version": _previous(conn, assignment["id"], previous),
         "limits": {"max_sentences": int(policy.drafting["max_sentences"])},
     }

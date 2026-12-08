@@ -132,7 +132,7 @@ def test_plan_writes_brief_questions_hypotheses_and_budget(conn, policy):
     run_assess(conn, policy, FakeModel(assessment_output()), a)
     model = FakeModel(brief_output(n_questions=4))
     b = run_plan(conn, policy, model, a)
-    assert b["version"] == 1 and b["skill"] == "research-planning@0.1.0"
+    assert b["version"] == 1 and b["skill"] == "research-planning@0.2.0"
     assert [q["ordinal"] for q in b["questions"]] == [1, 2, 3, 4]
     assert b["questions"][0]["category"] == "disconfirming" and b["questions"][0]["status"] == "open"
     assert b["hypotheses"][0]["statement"] == "Atraso de materiais."

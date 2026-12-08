@@ -8,6 +8,7 @@
 | calculation_holds | calculation | re-run from its inputs it gives the stored result; each input is in the claim it cites |
 | independence      | claim       | how many independent origins its supporting evidence has (same file, publisher or declared relation count once) |
 | class_language    | claim       | an inference, hypothesis, estimate or attributed claim is worded as one (heuristic; warns) |
+| triangulation     | claim       | no_journalist mode only: a claim of a class the policy names rests on a primary record or on enough independent origins |
 
 Each result is pass, fail, warn or skip. A run passes when nothing fails.
 
@@ -22,7 +23,8 @@ Article-level checks (`run_story`), on one story version and the claims of the a
 | headline_support  | story    | the headline's claims are also stated in the lead or body (warns)                       |
 | unmapped_share    | story    | transitions and limitations stay under the policy share of the lead and body (warns)   |
 | limitations       | story    | the article states limitations when the analysis has gaps (warns)                      |
-| contraditorio     | story    | when the policy's triggers apply, there is an information request for a person to send  |
+| contraditorio     | story    | when the policy's triggers apply, the article names who is concerned and says, in the policy's words, what contact there was |
+| no_contact_claims | sentence | no sentence says the agent contacted, asked or heard from anyone (first person or naming the agent fails; other contact wording warns) |
 """
 
 import re
@@ -84,6 +86,8 @@ def run(conn: psycopg.Connection, assignment_id: str, *, policy: Policy, radar: 
     results += _calculation_holds(data)
     results += _independence(data)
     results += _class_language(data)
+    if policy.no_journalist:
+        results += _triangulation(data, policy)
 
     failed_claims = _failed_claims(data, results)
     with conn.transaction():
@@ -104,7 +108,7 @@ def _load(conn, analysis: dict) -> dict:
     links = conn.execute(
         """
         SELECT ce.claim_id, ce.stance AS claim_stance, e.id, e.quote, e.locator, e.radar_ref, e.source_document_id,
-               d.text AS doc_text, d.sha256, d.path, s.id AS source_id, s.url, s.publisher
+               d.text AS doc_text, d.sha256, d.path, s.id AS source_id, s.url, s.publisher, s.kind
         FROM claim_evidence ce
         JOIN claim c ON c.id = ce.claim_id
         JOIN evidence e ON e.id = ce.evidence_id
@@ -332,6 +336,41 @@ def _independence(data: dict) -> list[tuple]:
     return out
 
 
+def triangulation_status(evidence: list[dict], relations: list[dict], policy: Policy) -> dict:
+    """Whether supporting evidence triangulates a fact: {independent, primary, triangulated}. A News Radar record, or a
+    source whose kind is in the policy's primary_kinds, is a primary record; otherwise the evidence needs at least
+    min_independent_origins independent origins (origin_groups)."""
+    t = policy.triangulation
+    kinds = set(t["primary_kinds"])
+    if not evidence:
+        return {"independent": 0, "primary": False, "triangulated": False}
+    primary = any((e["radar_ref"] and "radar_record" in kinds) or (e.get("kind") or "") in kinds for e in evidence)
+    independent = len(origin_groups(evidence, relations))
+    return {"independent": independent, "primary": primary,
+            "triangulated": primary or independent >= int(t["min_independent_origins"])}
+
+
+def _triangulation(data: dict, policy: Policy) -> list[tuple]:
+    required = set(policy.triangulation["required_for"])
+    need = int(policy.triangulation["min_independent_origins"])
+    out = []
+    for c in data["claims"]:
+        if c["epistemic_class"] not in required:
+            continue
+        supports = [e for e in c["evidence"] if e["claim_stance"] == "supports"]
+        if not supports and c["calculation_id"]:
+            continue            # a fact computed from other claims: those claims are checked themselves
+        st = triangulation_status(supports, data["relations"], policy)
+        if st["triangulated"]:
+            out.append(("triangulation", "claim", c["id"], "pass",
+                        "primary record" if st["primary"] else f"{st['independent']} independent origins"))
+        else:
+            out.append(("triangulation", "claim", c["id"], "fail",
+                        f"no primary record and {st['independent']} independent origin(s), {need} needed with nobody to ask: "
+                        f"find corroboration, or class it attributed (who says it) or lower"))
+    return out
+
+
 def _class_language(data: dict) -> list[tuple]:
     out = []
     for c in data["claims"]:
@@ -366,6 +405,7 @@ def run_story(conn: psycopg.Connection, assignment_id: str, story_version_id: st
     results += _article_numbers(data, sentences)
     results += _claim_checked(sentences)
     results += _sentence_language(sentences)
+    results += _no_contact_claims(sentences)
     results += _story_level(version, analysis, sentences, policy)
     with conn.transaction():
         run_id, _ = _store(conn, assignment_id, analysis["id"], results, story_version_id)
@@ -423,6 +463,30 @@ def _sentence_language(sentences: list[dict]) -> list[tuple]:
     return out
 
 
+# Wording that says the agent contacted or heard from someone. The agent never contacts anyone (policy sources.contact_people),
+# so a sentence saying so is false. First person and naming the agent fail; other contact wording warns, since it can describe
+# contact between third parties ("não respondeu ao requerimento da oposição").
+_CONTACT_FAIL = (r"contact[áa]mos", r"question[áa]mos", r"pergunt[áa]mos", r"ouvimos", r"ao ai journalist", r"pelo ai journalist",
+                 r"\bao nosso jornal", r"contactad[oa]s? pel[oa] (agente|reda[çc][ãa]o)")
+_CONTACT_WARN = (r"contactad[oa]s?", r"n[ãa]o respondeu", r"n[ãa]o responderam", r"n[ãa]o quis comentar", r"recusou(-se a)? comentar",
+                 r"em resposta a", r"em declara[çc][õo]es a")
+
+
+def _no_contact_claims(sentences: list[dict]) -> list[tuple]:
+    out = []
+    for s in sentences:
+        if s["kind"] == "response":            # written by code, in the policy's words
+            continue
+        text = s["text"].lower()
+        hard = [p for p in _CONTACT_FAIL if re.search(p, text)]
+        soft = [p for p in _CONTACT_WARN if re.search(p, text)]
+        if hard:
+            out.append(("no_contact_claims", "sentence", s["id"], "fail", "says the agent contacted or heard from someone; it never does"))
+        elif soft:
+            out.append(("no_contact_claims", "sentence", s["id"], "warn", "contact wording: check it describes contact between others, not with the agent"))
+    return out
+
+
 def _story_level(version: dict, analysis: dict, sentences: list[dict], policy: Policy) -> list[tuple]:
     sid = version["id"]
     out = []
@@ -449,7 +513,11 @@ def _story_level(version: dict, analysis: dict, sentences: list[dict], policy: P
     if needed and not request["targets"]:
         out.append(("contraditorio", "story", sid, "fail", f"triggers {', '.join(needed)} need an information request naming who to ask"))
     elif request["targets"] and not any(s["kind"] == "response" for s in sentences):
-        out.append(("contraditorio", "story", sid, "fail", "there is an information request but the article does not say it went unanswered"))
+        what = "that they were not contacted" if version["verification_mode"] == "no_journalist" else "that it went unanswered"
+        out.append(("contraditorio", "story", sid, "fail", f"the article names who is concerned but does not say {what}"))
+    elif request["targets"]:
+        how = "not contacted (no_journalist)" if version["verification_mode"] == "no_journalist" else "request to"
+        out.append(("contraditorio", "story", sid, "pass", f"{how} {', '.join(request['targets'])}"))
     else:
-        out.append(("contraditorio", "story", sid, "pass", f"request to {', '.join(request['targets'])}" if request["targets"] else "not required"))
+        out.append(("contraditorio", "story", sid, "pass", "not required"))
     return out

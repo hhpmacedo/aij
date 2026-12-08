@@ -38,6 +38,11 @@ def _radar():
     return DbRadarClient(load_settings().radar_database_url)
 
 
+def _policy():
+    """The editorial policy in the mode AIJ_MODE names, or the policy file's own mode."""
+    return load_policy(mode=load_settings().mode)
+
+
 def _radar_for(conn, assignment_id: str):
     """A News Radar client if the assignment refers to News Radar, else None."""
     a = _found(workspace.get_assignment(conn, assignment_id), assignment_id)
@@ -49,7 +54,7 @@ def _stage(fn, assignment_id: str, **kwargs):
     with _conn() as conn:
         try:
             return fn(conn, llm.AnthropicClient(), _radar_for(conn, assignment_id), assignment_id,
-                      policy=load_policy(), default_model=settings.model, **kwargs)
+                      policy=_policy(), default_model=settings.model, **kwargs)
         except (LookupError, ValueError, skills.BudgetExceeded, llm.ModelRefused, skills.SkillError) as exc:
             typer.echo(f"{type(exc).__name__}: {exc}", err=True)
             raise typer.Exit(1)
@@ -271,7 +276,7 @@ def check(assignment_id: str, all_results: bool = typer.Option(False, "--all", h
     """Re-run the deterministic checks on the latest analysis (technical-discovery §4.4). No model call."""
     with _conn() as conn:
         try:
-            run = analyse_engine.verify(conn, assignment_id, policy=load_policy(), radar=_radar_or_none(_radar_for(conn, assignment_id)))
+            run = analyse_engine.verify(conn, assignment_id, policy=_policy(), radar=_radar_or_none(_radar_for(conn, assignment_id)))
         except LookupError as exc:
             typer.echo(str(exc), err=True)
             raise typer.Exit(1)
@@ -325,7 +330,7 @@ def story(
     with _conn() as conn:
         v = _found(workspace.get_story_version(conn, assignment_id, version), f"story for {assignment_id}")
         if markdown:
-            typer.echo(story_engine.render(conn, assignment_id, load_policy(), v["version"]))
+            typer.echo(story_engine.render(conn, assignment_id, _policy(), v["version"]))
         else:
             _print(_story_view(conn, assignment_id, v))
 
@@ -355,7 +360,7 @@ def review(assignment_id: str):
 def _human(fn, assignment_id: str, **kwargs):
     with _conn() as conn:
         try:
-            _print(fn(conn, assignment_id, policy=load_policy(), **kwargs))
+            _print(fn(conn, assignment_id, policy=_policy(), **kwargs))
         except (LookupError, ValueError) as exc:
             typer.echo(f"{type(exc).__name__}: {exc}", err=True)
             raise typer.Exit(1)

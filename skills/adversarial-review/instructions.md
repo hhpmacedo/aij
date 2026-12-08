@@ -14,13 +14,16 @@ Responde a todas as perguntas em `framework`, cada uma `ok`, `problem` ou `not_a
 
 - `headline_supported`: o título corresponde à evidência?
 - `material_relevance`: a notícia é materialmente relevante?
-- `verifiable_claims`: as afirmações são verificáveis?
+- `verifiable_claims`: as afirmações são verificáveis? Em modo `no_journalist`, cada facto assenta num registo
+  primário ou em fontes independentes entre si (as verificações automáticas mostram a triangulação)?
 - `quotes_support_claims`: as citações sustentam de facto as afirmações e as frases?
 - `numeric_errors`: há erros numéricos ou comparações entre grandezas incompatíveis?
 - `unstated_assumptions`: há pressupostos não ditos?
 - `alternative_explanations`: foram consideradas explicações alternativas?
 - `important_omissions`: falta informação importante que as afirmações têm?
-- `contraditorio`: quem é visado tem um pedido de esclarecimento preparado?
+- `contraditorio`: quem é visado está identificado e o artigo diz o que houve de contacto? Em modo `journalist`,
+  há um pedido de esclarecimento preparado? Em modo `no_journalist`, o artigo diz que não foram contactados, dá a
+  posição pública que já tomaram quando a evidência a tem, e nenhuma frase sugere contacto ou resposta?
 - `overreach`: há extrapolações para lá da evidência?
 - `proportionate_language`: a linguagem é proporcional à evidência?
 - `fact_inference_separation`: o texto distingue facto, interpretação e hipótese?
@@ -53,7 +56,7 @@ Cada problema é um achado em `findings`: a pergunta do quadro, a gravidade, as 
 | `requires_corrections` | o texto tem de mudar, com as afirmações que já existem |
 | `requires_research` | falta evidência que só nova investigação pode dar |
 | `requires_specialist_review` | precisa de um especialista (jurídico, técnico) |
-| `requires_human_investigation` | precisa de contacto ou diligência que só uma pessoa pode fazer |
+| `requires_human_investigation` | precisa de contacto ou diligência que só uma pessoa pode fazer; em modo `no_journalist` usa-o só quando o artigo não se aguenta sem isso, porque ninguém o fará |
 | `insufficient_evidence` | a evidência não sustenta um artigo |
 | `rejected` | o artigo não deve seguir |
 

@@ -75,10 +75,27 @@ def sentences_for_prompt(version: dict) -> list[dict]:
     return [{k: s[k] for k in ("ordinal", "part", "kind", "text", "claims")} for s in version["sentences"]]
 
 
+def _joined(items: list[str]) -> str:
+    items = [t.strip() for t in items if t.strip()]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " e " + items[-1]
+
+
 def response_sentence(policy: Policy, targets: list[str]) -> str:
-    names = [t.strip() for t in targets if t.strip()]
-    joined = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " e " + names[-1]
-    return " ".join(policy.drafting["response_statement"].format(targets=joined).split())
+    return " ".join(policy.drafting["response_statement"].format(targets=_joined(targets)).split())
+
+
+def response_sentences(policy: Policy, request: dict) -> list[str]:
+    """What the article says, in the policy's words, about contact with those named. Journalist mode: a request was
+    prepared for a person to send and no answer was obtained. No-journalist mode: they were not contacted, and what would
+    have been asked stays open."""
+    if not policy.no_journalist:
+        return [response_sentence(policy, request["targets"])]
+    d, targets = policy.drafting, _joined(request["targets"])
+    out = [" ".join(d["no_contact_statement"].format(targets=targets).split())]
+    questions = [" ".join(q.split()).rstrip(" .;?") for q in request["questions"] if q.strip()]
+    if questions:
+        out.append(" ".join(d["open_questions_statement"].format(targets=targets, questions="; ".join(questions)).split()).rstrip(".") + ".")
+    return out
 
 
 def store_version(
@@ -100,6 +117,7 @@ def store_version(
     notes_for_reviewer: str = "",
     rejected: list[dict] | None = None,
     correction_id: str | None = None,
+    verification_mode: str | None = None,
 ) -> str:
     """Store a story version and its sentence-to-claim map. Each sentence: {part, paragraph, kind, text, claims: [key]};
     keys must name claims of `analysis_id` (callers resolve them first). Returns the version id."""
@@ -115,12 +133,12 @@ def store_version(
             """
             INSERT INTO story_version (id, story_id, assignment_id, version, kind, analysis_id, skill, policy_version, model_call_id,
                                        input, output, content_type, story_brief, information_request, corrections, notes_for_reviewer,
-                                       rejected, correction_id)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                       rejected, correction_id, verification_mode)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (version_id, story_id, assignment_id, last + 1, kind, analysis_id, skill_ref, policy.version, model_call_id, Jsonb(data),
              Jsonb(output), content_type, Jsonb(story_brief), Jsonb(information_request), Jsonb(corrections or []), notes_for_reviewer,
-             Jsonb(rejected or []), correction_id),
+             Jsonb(rejected or []), correction_id, verification_mode or policy.mode),
         )
         for ordinal, s in enumerate(sentences, 1):
             sentence_id = new_id("sen")
@@ -211,6 +229,8 @@ def render(conn: psycopg.Connection, assignment_id: str, policy: Policy, version
         lines.append("")
     editor = approver(conn, v["id"])
     d = policy.drafting
-    lines += ["---", "", d["ai_disclosure"].format(editor=editor) if editor else d["ai_disclosure_unapproved"],
-              f"Versão {v['version']} ({v['kind']}).", ""]
+    lines += ["---", "", d["ai_disclosure"].format(editor=editor) if editor else d["ai_disclosure_unapproved"]]
+    if v["verification_mode"] == "no_journalist":
+        lines.append(d["no_contact_disclosure"])
+    lines += [f"Versão {v['version']} ({v['kind']}).", ""]
     return "\n".join(lines)

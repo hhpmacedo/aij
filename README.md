@@ -7,7 +7,7 @@ An investigation and editorial intelligence agent. It takes a subject (from News
 
 ## Status
 
-Increment 5 of 6: draft, review, approval and correction. A subject can be taken from assessment to an approved article: research records evidence as quotes checked against archived text; analysis turns it into classed claims and calculations; code checks them; the article is written as sentences mapped to claims and checked again; a separate review and then a person decide; a correction produces a new version with the affected claims and sentences listed. Everything so far has run against a fake model only.
+Increment 5b of 6: operating without a journalist (below), after increment 5: draft, review, approval and correction. A subject can be taken from assessment to an approved article: research records evidence as quotes checked against archived text; analysis turns it into classed claims and calculations; code checks them; the article is written as sentences mapped to claims and checked again; a separate review and then a person decide; a correction produces a new version with the affected claims and sentences listed. Everything so far has run against a fake model only.
 
 ## Setup
 
@@ -76,7 +76,7 @@ journalist llm spend [asg_…]                     # calls, tokens and cost
 - **Evidence** is a literal quote. Code finds it in the text the model was shown (whitespace and quote marks normalised, OCR errors kept) and stores the exact span as the locator; a quote that is not there is rejected and logged on the step. A question cannot be marked answered with no evidence for it.
 - **Sources** are archived on fetch: the body under `$AIJ_DATA_DIR/archive/<sha[:2]>/<sha256>`, its text in `source_document`. Only public http(s) addresses are fetched, redirects included.
 - **Web search** uses the model provider's hosted search tool: one logged call per search, billed at $10 per 1,000 searches plus tokens. Search only finds URLs; the page is fetched and archived by our code before anything from it can be evidence.
-- **Stops**, checked by code before each step: the brief's step and tool-call limits, the research share of the cost ceiling (`research.max_cost_share`), several steps without progress, no open question left under its step cap. The model can stop too. Where the assignment goes next depends on the reason (`research.next_state` in the policy): usually `analysing`; `awaiting_human_review` when the answer needs contacting someone or an editorial decision; `suspended` at the hard cost ceiling.
+- **Stops**, checked by code before each step: the brief's step and tool-call limits, the research share of the cost ceiling (`research.max_cost_share`), several steps without progress, no open question left under its step cap. The model can stop too. Where the assignment goes next depends on the reason (`research.next_state` in the policy): usually `analysing`; `awaiting_human_review` for an editorial decision, or in `journalist` mode when the answer needs contacting someone; `suspended` at the hard cost ceiling.
 - **Resuming**: every step and tool call is a row. `--steps N` pauses after N steps; a crash or a refused output leaves the run `failed`; running `journalist research` again continues the same run. A new brief version starts a new run.
 
 ## Analysis, claims and checks
@@ -95,3 +95,14 @@ journalist llm spend [asg_…]                     # calls, tokens and cost
 - **Review** (`journalist review`, `adversarial-review` skill) runs in its own call with the article, the claims with their original quotes, the calculations and the non-passing checks; never the drafting conversation. It answers every PRD §17.1 question, records findings tied to sentences and claims, judges information gain and proposes follow-ups and a §17.3 outcome. Code will not let it pass a version with failed checks or a blocker; after `review.max_rounds` rounds of corrections a person decides. During the MVP every ready version goes to `awaiting_human_review`.
 - **Human actions** (`approve`, `reject`, `return`) are `human_action` rows. Approval needs a reviewed latest version with passed claim and article checks, and a note when the review did not say ready. `workspace.transition` refuses `approved` without that row.
 - **Correction** (`journalist correct`): a person names a claim (new text or class, or withdraw) or evidence (withdraw). Code finds the affected claims through dependencies and the sentences resting on them, copies the analysis with the change and re-runs the claim checks; the `correction` skill rewrites only those sentences and writes the reader-facing notice; every other sentence is copied unchanged. The version goes to `corrected`, then review and a person again. `journalist story --markdown` shows the notices.
+
+## Without a journalist
+
+The policy's `mode` is `no_journalist` by default (`AIJ_MODE=journalist` switches it for a run). Nobody contacts people to verify, the agent included. Instead:
+
+- Each research step sees, per question, how many independent origins its supporting evidence has and whether one is a primary record. A question is not accepted as answered until it is triangulated: a primary record, or two independent origins.
+- The `triangulation` claim check fails a `documented_fact` without that; the analysis has to class it `attributed` ("segundo …") or lower.
+- When someone is concerned, the article says, in the policy's words, that they were not contacted and what stayed open with them. Every version carries a line saying nobody involved was contacted to verify it. A sentence claiming contact fails the `no_contact_claims` check.
+- Approval is still a person's.
+
+See technical-discovery §4.5.
