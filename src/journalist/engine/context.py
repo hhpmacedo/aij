@@ -61,3 +61,17 @@ def contract_document(contract: Contract) -> dict:
         "text": "\n".join(lines),
         "url": url or "",
     }
+
+
+def document_for_ref(radar: RadarClient | None, ref: str) -> dict | None:
+    """The News Radar document behind a `radar:item:<id>` or `radar:contract:<id>` ref, as skills were shown it."""
+    parts = ref.split(":", 2)
+    if radar is None or len(parts) != 3 or parts[0] != "radar":
+        return None
+    if parts[1] == "item":
+        item = radar.get_item(parts[2])
+        return notice_item_document(item) if item else None
+    if parts[1] == "contract":
+        contract = radar.get_contract(parts[2])
+        return contract_document(contract) if contract else None
+    return None

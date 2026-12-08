@@ -16,6 +16,7 @@ STOP_REASONS = (
     "questions_resolved", "diminishing_returns", "sources_insufficient", "limit_reached", "cost_share_reached",
     "budget_exceeded", "needs_human_contact", "editorial_risk",
 )
+EPISTEMIC_CLASSES = ("documented_fact", "attributed", "estimate", "inference", "hypothesis", "contested", "unknown")   # PRD §15.2
 DIMENSIONS = (
     "public_interest", "impact", "novelty", "timeliness", "proximity",
     "explanatory_value", "investigative_value", "added_value", "evidence", "feasibility",
@@ -95,7 +96,7 @@ def load_policy(path: Path = POLICY_PATH) -> Policy:
 
 
 def _check(data: dict) -> None:
-    for key in ("version", "autonomy", "assessment", "planning", "budget", "research", "stages"):
+    for key in ("version", "autonomy", "assessment", "planning", "budget", "research", "analysis", "checks", "stages"):
         if key not in data:
             raise PolicyError(f"policy is missing {key}")
     a = data["assessment"]
@@ -124,6 +125,14 @@ def _check(data: dict) -> None:
     for key in ("max_steps_per_question", "stall_iterations", "document_chars", "max_documents_per_step", "search_results"):
         if int(r[key]) < 1:
             raise PolicyError(f"research.{key} must be at least 1")
-    for name in ("assess", "plan", "research", "search"):
+    c = data["checks"]
+    if set(c["next_state"]) != {"passed", "failed"} or set(c["next_state"].values()) - set(STATES):
+        raise PolicyError("checks.next_state must map passed and failed to known states")
+    if set(c["numbers_fail_for"]) - set(EPISTEMIC_CLASSES):
+        raise PolicyError("checks.numbers_fail_for names an unknown epistemic class")
+    for key in ("max_claims", "max_evidence", "quote_chars"):
+        if int(data["analysis"][key]) < 1:
+            raise PolicyError(f"analysis.{key} must be at least 1")
+    for name in ("assess", "plan", "research", "search", "analyse"):
         if name not in data["stages"]:
             raise PolicyError(f"stages.{name} missing")

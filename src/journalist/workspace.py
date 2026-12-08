@@ -154,3 +154,103 @@ def evidence(conn: psycopg.Connection, assignment_id: str, question: int | None 
         """,
         {"a": assignment_id, "q": question, "b": brief["id"] if brief else None},
     ).fetchall()
+
+
+# --- Analysis: claims, calculations, checks (increment 4) ------------------------------------------------
+
+
+def get_analysis(conn: psycopg.Connection, assignment_id: str, version: int | None = None) -> dict | None:
+    """An analysis row; the latest version unless one is given. Its claims are the assignment's current claims."""
+    return conn.execute(
+        """
+        SELECT * FROM analysis WHERE assignment_id = %(a)s AND (%(v)s::int IS NULL OR version = %(v)s)
+        ORDER BY version DESC LIMIT 1
+        """,
+        {"a": assignment_id, "v": version},
+    ).fetchone()
+
+
+def claims(conn: psycopg.Connection, assignment_id: str, version: int | None = None) -> list[dict]:
+    """The claims of an analysis (latest unless given), each with its evidence, dependencies and calculation."""
+    analysis = get_analysis(conn, assignment_id, version)
+    if analysis is None:
+        return []
+    rows = conn.execute(
+        """
+        SELECT c.id, c.key, c.text, c.epistemic_class, c.attributed_to, c.limitation, c.check_status, q.ordinal AS question,
+               k.key AS calculation
+        FROM claim c LEFT JOIN question q ON q.id = c.question_id LEFT JOIN calculation k ON k.id = c.calculation_id
+        WHERE c.analysis_id = %s ORDER BY c.created_at, c.key
+        """,
+        (analysis["id"],),
+    ).fetchall()
+    for r in rows:
+        r["evidence"] = conn.execute(
+            """
+            SELECT e.id, ce.stance, e.quote, coalesce(e.radar_ref, 'doc:' || e.source_document_id) AS ref, s.url, e.locator
+            FROM claim_evidence ce JOIN evidence e ON e.id = ce.evidence_id
+            LEFT JOIN source_document d ON d.id = e.source_document_id LEFT JOIN source s ON s.id = d.source_id
+            WHERE ce.claim_id = %s ORDER BY e.created_at, e.id
+            """,
+            (r["id"],),
+        ).fetchall()
+        r["depends_on"] = [d["key"] for d in conn.execute(
+            "SELECT c.key FROM claim_dependency cd JOIN claim c ON c.id = cd.depends_on_id WHERE cd.claim_id = %s ORDER BY c.key", (r["id"],)
+        ).fetchall()]
+    return rows
+
+
+def calculations(conn: psycopg.Connection, assignment_id: str, version: int | None = None) -> list[dict]:
+    analysis = get_analysis(conn, assignment_id, version)
+    if analysis is None:
+        return []
+    return conn.execute(
+        "SELECT id, key, description, expression, inputs, result, decimals, unit FROM calculation WHERE analysis_id = %s ORDER BY key",
+        (analysis["id"],),
+    ).fetchall()
+
+
+def get_check_run(conn: psycopg.Connection, assignment_id: str, run_id: str | None = None) -> dict | None:
+    """A check run with its results; the latest unless one is given. Each result names its subject by claim or
+    calculation key where it has one."""
+    run = conn.execute(
+        """
+        SELECT * FROM check_run WHERE assignment_id = %(a)s AND (%(r)s::text IS NULL OR id = %(r)s)
+        ORDER BY created_at DESC, id DESC LIMIT 1
+        """,
+        {"a": assignment_id, "r": run_id},
+    ).fetchone()
+    if run is None:
+        return None
+    run["results"] = conn.execute(
+        """
+        SELECT r.check_name, r.subject_kind, r.subject_id, coalesce(c.key, k.key, r.subject_id) AS subject, r.status, r.detail
+        FROM check_result r LEFT JOIN claim c ON c.id = r.subject_id LEFT JOIN calculation k ON k.id = r.subject_id
+        WHERE r.check_run_id = %s ORDER BY r.id
+        """,
+        (run["id"],),
+    ).fetchall()
+    return run
+
+
+def affected_by_evidence(conn: psycopg.Connection, evidence_id: str) -> list[dict]:
+    """Current claims that rest on a piece of evidence, directly or through the claims they depend on (PRD §14.3).
+    `distance` is 0 for claims citing it and grows by one per dependency step."""
+    return conn.execute(
+        """
+        WITH RECURSIVE current AS (
+            SELECT DISTINCT ON (assignment_id) id FROM analysis
+            WHERE assignment_id = (SELECT assignment_id FROM evidence WHERE id = %(e)s) ORDER BY assignment_id, version DESC
+        ), hit (claim_id, distance) AS (
+            SELECT ce.claim_id, 0 FROM claim_evidence ce JOIN claim c ON c.id = ce.claim_id
+            WHERE ce.evidence_id = %(e)s AND c.analysis_id IN (SELECT id FROM current)
+            UNION
+            SELECT cd.claim_id, hit.distance + 1 FROM claim_dependency cd JOIN hit ON hit.claim_id = cd.depends_on_id
+            WHERE hit.distance < 50
+        )
+        SELECT c.id, c.key, c.text, c.epistemic_class, min(hit.distance) AS distance
+        FROM hit JOIN claim c ON c.id = hit.claim_id GROUP BY c.id, c.key, c.text, c.epistemic_class
+        ORDER BY distance, c.key
+        """,
+        {"e": evidence_id},
+    ).fetchall()

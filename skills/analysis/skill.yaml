@@ -1,0 +1,18 @@
+name: analysis
+version: "0.1.0"
+purpose: >
+  Turn the research record into claims (PRD §14.3), each with its epistemic class (§15.2), the evidence that supports
+  or contradicts it, the claims it depends on and its limitation; state the calculations behind derived values;
+  test the brief's hypotheses (§12.8). Code checks every reference, re-runs every calculation and runs the
+  deterministic checks (technical-discovery §4.4) on the result.
+stage: analyse
+tools: []
+output_language: pt-PT
+quality_criteria:
+  - Cada afirmação diz uma só coisa e não diz mais do que a evidência citada diz.
+  - Facto documentado só com evidência que o sustenta; o que uma entidade declara é afirmação atribuída, não facto.
+  - Inferências, estimativas e hipóteses são classificadas como tal e escritas como tal.
+  - Todos os números de uma afirmação estão na evidência citada, numa afirmação de que depende ou no seu cálculo.
+  - Valores derivados têm um cálculo com inputs ligados a afirmações; nenhum cálculo é feito de cabeça.
+  - Fontes com a mesma origem são assinaladas e não contam como confirmação independente.
+  - Procurou-se evidência contrária a cada hipótese; o que ficou por saber está em gaps.

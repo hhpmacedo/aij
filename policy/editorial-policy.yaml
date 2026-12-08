@@ -4,7 +4,7 @@
 # v0: defaults chosen before the owner has answered technical-discovery §11 (editor, spending ceiling).
 # Values marked DEFAULT are placeholders to be replaced after the first measured runs or an owner decision.
 
-version: "0.2.0"
+version: "0.3.0"
 
 mission: >
   Informar o público sobre decisões e gastos públicos com factos verificados, contexto e explicação,
@@ -135,9 +135,27 @@ research:
     needs_human_contact: awaiting_human_review
     editorial_risk: awaiting_human_review
 
+# Analysis (PRD §12, §14.3, §15.2): one model call turns the research record into claims and calculations.
+analysis:
+  max_claims: 40               # DEFAULT
+  max_evidence: 200            # DEFAULT: the most recent evidence shown to the skill
+  quote_chars: 800             # DEFAULT: each quote shown is cut to this length
+
+# Deterministic checks on the claims (PRD §15.1; technical-discovery §4.4). A check result is pass, fail, warn or
+# skip; a run passes when nothing fails. Warnings are for the reviewer and do not block.
+checks:
+  # Classes whose unmatched numbers fail the check; for the others an unmatched number is a warning.
+  numbers_fail_for: [documented_fact, attributed, estimate, contested]
+  # Where the assignment goes after the checks run on a new analysis. DEFAULT: a failed run stays in verifying,
+  # to be analysed again (the failures are shown to the skill) or sent back to research by a person.
+  next_state:
+    passed: drafting
+    failed: verifying
+
 # Model per stage. `model: null` uses AIJ_MODEL (default claude-opus-5-5).
 stages:
   assess: {model: null, effort: medium, max_tokens: 8000}
   plan: {model: null, effort: high, max_tokens: 16000}
   research: {model: null, effort: high, max_tokens: 16000}
+  analyse: {model: null, effort: high, max_tokens: 32000}
   search: {model: null, effort: low, max_tokens: 4000}    # one hosted search per call; a cheaper model fits here

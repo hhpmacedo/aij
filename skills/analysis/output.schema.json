@@ -1,0 +1,320 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "frameworks",
+    "claims",
+    "calculations",
+    "hypotheses",
+    "contradictions",
+    "source_relations",
+    "gaps",
+    "human_review_triggers"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string",
+      "description": "O que a investigação estabelece e o que fica por estabelecer, em poucas frases."
+    },
+    "frameworks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "why"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "descriptive",
+              "comparative",
+              "causal",
+              "systems",
+              "economic",
+              "policy",
+              "legal",
+              "hypothesis_testing"
+            ]
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Só os que foram de facto aplicados (PRD §12.9)."
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "text",
+          "class",
+          "question",
+          "evidence",
+          "depends_on",
+          "calculation",
+          "attributed_to",
+          "limitation"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Etiqueta única: C1, C2, …"
+          },
+          "text": {
+            "type": "string",
+            "description": "Uma afirmação, uma frase, em pt-PT. Os números escrevem-se como estão na evidência ou no cálculo."
+          },
+          "class": {
+            "type": "string",
+            "enum": [
+              "documented_fact",
+              "attributed",
+              "estimate",
+              "inference",
+              "hypothesis",
+              "contested",
+              "unknown"
+            ]
+          },
+          "question": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ordinal da pergunta a que responde, se alguma"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "stance"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "id de evidence"
+                },
+                "stance": {
+                  "type": "string",
+                  "enum": [
+                    "supports",
+                    "contradicts",
+                    "context"
+                  ]
+                }
+              }
+            }
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "keys de afirmações de que esta deriva"
+          },
+          "calculation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "key do cálculo que produz o valor desta afirmação, se algum"
+          },
+          "attributed_to": {
+            "type": "string",
+            "description": "Quem o afirma, para class attributed; vazio nas restantes."
+          },
+          "limitation": {
+            "type": "string",
+            "description": "O que restringe esta afirmação; vazio se nada."
+          }
+        }
+      }
+    },
+    "calculations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "description",
+          "expression",
+          "inputs",
+          "result",
+          "decimals",
+          "unit"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Etiqueta única: K1, K2, …"
+          },
+          "description": {
+            "type": "string"
+          },
+          "expression": {
+            "type": "string",
+            "description": "Aritmética sobre os nomes dos inputs: + - * / ** parênteses, round, abs, min, max."
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "value",
+                "unit",
+                "claim"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "identificador usado na expressão"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "número com ponto decimal, sem separadores: 3502899.90"
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "claim": {
+                  "type": "string",
+                  "description": "key da afirmação de onde vem o valor"
+                }
+              }
+            }
+          },
+          "result": {
+            "type": "string",
+            "description": "O resultado, com ponto decimal, arredondado a `decimals` casas. O código recalcula."
+          },
+          "decimals": {
+            "type": "integer"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "hypotheses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "hypothesis",
+          "status",
+          "reason",
+          "claims"
+        ],
+        "properties": {
+          "hypothesis": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "supported",
+              "refuted",
+              "inconclusive",
+              "dropped"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "description": "PRD §12.8, para cada hipótese do brief."
+    },
+    "contradictions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "claims",
+          "note"
+        ],
+        "properties": {
+          "claims": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "source_relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "refs",
+          "relation",
+          "note"
+        ],
+        "properties": {
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "ref de sources"
+            }
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "same_origin",
+              "cites"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Fontes que não são independentes entre si: uma reproduz ou cita a outra, ou têm a mesma origem."
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Informação em falta que limita as conclusões."
+    },
+    "human_review_triggers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "chave de autonomy.mandatory_human_review"
+      }
+    }
+  }
+}

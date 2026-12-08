@@ -8,6 +8,7 @@ import typer
 
 from journalist import db, llm, skills, workspace
 from journalist.config import load_settings
+from journalist.engine import analyse as analyse_engine
 from journalist.engine.assess import assess as run_assess
 from journalist.engine.plan import plan as run_plan
 from journalist.engine import research as research_engine
@@ -220,6 +221,66 @@ def evidence(assignment_id: str, question: int = typer.Option(None, help="Only e
     with _conn() as conn:
         _found(workspace.get_assignment(conn, assignment_id), assignment_id)
         _print(workspace.evidence(conn, assignment_id, question))
+
+
+def _radar_or_none(radar):
+    """News Radar for re-reading its records, even for a manual subject; None when it is not installed or configured."""
+    if radar is not None:
+        return radar
+    try:
+        return _radar()
+    except Exception:
+        return None
+
+
+def _analyse(conn, client, radar, assignment_id, *, policy, default_model):
+    return analyse_engine.analyse(conn, client, _radar_or_none(radar), assignment_id, policy=policy, default_model=default_model)
+
+
+def _check_view(run: dict, all_results: bool = False) -> dict:
+    shown = [r for r in run["results"] if all_results or r["status"] != "pass"]
+    return {"id": run["id"], "passed": run["passed"], "counts": run["counts"],
+            "results": [{k: r[k] for k in ("check_name", "subject", "status", "detail")} for r in shown]}
+
+
+@app.command("analyse")
+def analyse(assignment_id: str):
+    """Turn the research record into claims and calculations (PRD §12, §14.3), then run the deterministic checks. One model call."""
+    out = _stage(_analyse, assignment_id)
+    a = out.analysis
+    with _conn() as conn:
+        n_claims = len(workspace.claims(conn, assignment_id))
+    _print({"analysis": {k: a[k] for k in ("id", "version", "summary", "frameworks", "contradictions", "gaps", "human_review_triggers", "rejected")},
+            "claims": n_claims, "checks": _check_view(out.check_run), "state": out.state})
+
+
+@app.command("claims")
+def claims(assignment_id: str, version: int = typer.Option(None, help="Analysis version; latest if omitted")):
+    """Claims of an analysis with class, evidence, dependencies and check status, and its calculations."""
+    with _conn() as conn:
+        _found(workspace.get_analysis(conn, assignment_id, version), f"analysis for {assignment_id}")
+        _print({"claims": workspace.claims(conn, assignment_id, version), "calculations": workspace.calculations(conn, assignment_id, version)})
+
+
+@app.command("check")
+def check(assignment_id: str, all_results: bool = typer.Option(False, "--all", help="Show passing results too")):
+    """Re-run the deterministic checks on the latest analysis (technical-discovery §4.4). No model call."""
+    with _conn() as conn:
+        try:
+            run = analyse_engine.verify(conn, assignment_id, policy=load_policy(), radar=_radar_or_none(_radar_for(conn, assignment_id)))
+        except LookupError as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(1)
+        _print(_check_view(run, all_results))
+    if not run["passed"]:
+        raise typer.Exit(2)
+
+
+@app.command("affected")
+def affected(evidence_id: str):
+    """Current claims that rest on a piece of evidence, directly or through other claims (PRD §14.3)."""
+    with _conn() as conn:
+        _print(workspace.affected_by_evidence(conn, evidence_id))
 
 
 @app.command("skills")
