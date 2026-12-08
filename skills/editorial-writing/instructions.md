@@ -44,10 +44,17 @@ O artigo é uma lista de frases, cada uma com `kind` e `claims`:
 
 ## 3. Contraditório (PRD §15.3)
 
-Se `contraditorio.required` for verdadeiro, ou se o artigo visar uma pessoa ou organização, prepara em
-`information_request` um pedido de esclarecimento: a quem (`targets`), as perguntas e o texto do pedido. Uma
-pessoa decide se o envia. O agente nunca contacta ninguém, e o artigo nunca diz que o fez; o código acrescenta
-uma frase a dizer que o pedido não foi enviado nem respondido.
+Se `contraditorio.required` for verdadeiro, ou se o artigo visar uma pessoa ou organização, preenche
+`information_request`: a quem (`targets`), as perguntas e o texto do pedido. O agente nunca contacta ninguém, e o
+artigo nunca diz que o fez, nem que alguém "não quis comentar" ou "não respondeu" ao agente.
+
+- `contraditorio.mode: journalist`: é um pedido de esclarecimento que uma pessoa decide se envia. O código
+  acrescenta uma frase a dizer que o pedido não foi enviado nem respondido.
+- `contraditorio.mode: no_journalist`: ninguém vai enviar o pedido. `targets` diz quem é visado e `questions` o que
+  ficaria por lhes perguntar, escrito como perguntas curtas e concretas, porque o código publica-as no artigo
+  ("Ficou por esclarecer junto de …"). O código acrescenta também uma frase a dizer que não foram contactados.
+  Se a evidência tiver a posição pública que já tomaram (afirmações `attributed` a eles), usa-a no corpo do texto:
+  é a forma de dar a outra parte sem a contactar. Não a apresentes como resposta a este artigo.
 
 ## 4. Revisão
 

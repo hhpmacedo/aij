@@ -1,5 +1,5 @@
 name: research-step
-version: "0.1.0"
+version: "0.2.0"
 purpose: >
   One step of the research loop (PRD §11.3): read what the last tool returned, record evidence with literal quotes,
   update questions and hypotheses, note source metadata (PRD §11.2), and choose the next action or stop (PRD §11.4).

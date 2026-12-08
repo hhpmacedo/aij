@@ -1,5 +1,5 @@
 name: adversarial-review
-version: "0.1.0"
+version: "0.2.0"
 purpose: >
   Review an article version critically (PRD §17) in its own context, against the original evidence, not the drafting
   conversation: answer every question of the §17.1 framework, look for weaknesses (§17.2), record findings tied to

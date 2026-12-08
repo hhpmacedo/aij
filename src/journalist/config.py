@@ -9,6 +9,7 @@ class Settings:
     radar_database_url: str
     data_dir: Path
     model: str
+    mode: str | None              # AIJ_MODE: journalist or no_journalist; unset uses the policy's `mode`
 
 
 def load_settings() -> Settings:
@@ -18,6 +19,7 @@ def load_settings() -> Settings:
         radar_database_url=os.environ.get("AIJ_RADAR_DATABASE_URL", "postgresql://radar:radar@localhost:54329/radar"),
         data_dir=Path(os.environ.get("AIJ_DATA_DIR", "./data")).resolve(),
         model=os.environ.get("AIJ_MODEL", "claude-opus-5-5"),
+        mode=os.environ.get("AIJ_MODE") or None,
     )
 
 

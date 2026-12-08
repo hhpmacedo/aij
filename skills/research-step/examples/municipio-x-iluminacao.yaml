@@ -13,8 +13,8 @@ input:
     potential_sources:
       - {name: Ata completa da reunião, kind: council_minutes, why: Fundamentação da deliberação}
   questions:
-    - {ordinal: 1, text: "Qual o valor da modificação?", category: magnitude, priority: 1, status: open, answer: "", evidence: 0, steps: 1}
-    - {ordinal: 2, text: "Qual o fundamento invocado?", category: why, priority: 2, status: open, answer: "", evidence: 0, steps: 0}
+    - {ordinal: 1, text: "Qual o valor da modificação?", category: magnitude, priority: 1, status: open, answer: "", evidence: 0, steps: 1, origins: {independent: 0, primary: false, triangulated: false}}
+    - {ordinal: 2, text: "Qual o fundamento invocado?", category: why, priority: 2, status: open, answer: "", evidence: 0, steps: 0, origins: {independent: 0, primary: false, triangulated: false}}
   hypotheses:
     - {ordinal: 1, statement: "A modificação resulta de revisão de preços.", status: open, would_support: ["Ata refere revisão de preços"], would_refute: ["Ata refere trabalhos novos"]}
   focus_question: 1

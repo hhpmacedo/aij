@@ -1,5 +1,5 @@
 name: analysis
-version: "0.1.0"
+version: "0.2.0"
 purpose: >
   Turn the research record into claims (PRD §14.3), each with its epistemic class (§15.2), the evidence that supports
   or contradicts it, the claims it depends on and its limitation; state the calculations behind derived values;

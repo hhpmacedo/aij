@@ -136,6 +136,7 @@ def correct(
             model_call_id=result.model_call_id, data=data, output=out, content_type=version["content_type"],
             story_brief=version["story_brief"], information_request=version["information_request"], sentences=sentences,
             corrections=notices, notes_for_reviewer=out["summary"], rejected=rejected, correction_id=correction_id,
+            verification_mode=version["verification_mode"],
         )
         conn.execute("UPDATE correction SET to_story_version_id = %s WHERE id = %s", (version_id, correction_id))
     run = checks.run_story(conn, assignment_id, version_id, policy=policy)

@@ -122,7 +122,8 @@
           "status",
           "answer",
           "evidence",
-          "steps"
+          "steps",
+          "origins"
         ],
         "properties": {
           "ordinal": {
@@ -148,6 +149,27 @@
           },
           "steps": {
             "type": "integer"
+          },
+          "origins": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "independent",
+              "primary",
+              "triangulated"
+            ],
+            "description": "Sinais de triangulação da evidência que sustenta a pergunta: origens independentes, se há registo primário, e se cumpre a regra da política (mode.triangulation).",
+            "properties": {
+              "independent": {
+                "type": "integer"
+              },
+              "primary": {
+                "type": "boolean"
+              },
+              "triangulated": {
+                "type": "boolean"
+              }
+            }
           }
         }
       }

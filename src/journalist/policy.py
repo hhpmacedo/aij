@@ -1,5 +1,7 @@
 """The editorial policy (PRD §19): a versioned YAML file, loaded once and checked for the parts code enforces."""
 
+import copy
+import string
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
@@ -22,6 +24,7 @@ REVIEW_OUTCOMES = (
     "requires_human_investigation", "insufficient_evidence", "rejected",
 )   # PRD §17.3
 SEVERITIES = ("blocker", "major", "minor")
+MODES = ("journalist", "no_journalist")
 DIMENSIONS = (
     "public_interest", "impact", "novelty", "timeliness", "proximity",
     "explanatory_value", "investigative_value", "added_value", "evidence", "feasibility",
@@ -86,6 +89,18 @@ class Policy:
         return decision in self.data["assessment"]["plannable"]
 
     @property
+    def mode(self) -> str:
+        return self.data["mode"]
+
+    @property
+    def no_journalist(self) -> bool:
+        return self.data["mode"] == "no_journalist"
+
+    @property
+    def triangulation(self) -> dict[str, Any]:
+        return self.data["triangulation"]
+
+    @property
     def drafting(self) -> dict[str, Any]:
         return self.data["drafting"]
 
@@ -100,17 +115,48 @@ class Policy:
             "sources", "verification", "independence", "contraditorio", "autonomy", "publication", "corrections",
             "ai_transparency",
         )
-        return {k: self.data[k] for k in keys if k in self.data}
+        out = {k: self.data[k] for k in keys if k in self.data}
+        t = self.data["triangulation"]
+        out["mode"] = {
+            "name": self.mode,
+            "description": self.data["modes"][self.mode]["description"],
+            "triangulation": {"enforced": self.no_journalist, "min_independent_origins": int(t["min_independent_origins"]),
+                              "primary_kinds": list(t["primary_kinds"]), "required_for": list(t["required_for"])},
+        }
+        return out
 
 
-def load_policy(path: Path = POLICY_PATH) -> Policy:
+def load_policy(path: Path = POLICY_PATH, *, mode: str | None = None) -> Policy:
+    """Load the policy and apply its mode (the file's `mode`, unless `mode` is given): the mode's contraditório text and
+    overrides replace the file's values before the rules are checked."""
     data = yaml.safe_load(path.read_text())
+    return Policy(version=str(data["version"]), data=apply_mode(data, mode))
+
+
+def apply_mode(data: dict, mode: str | None = None) -> dict:
+    data = copy.deepcopy(data)
+    if mode is not None:
+        data["mode"] = mode
+    if data.get("mode") not in MODES or set(data.get("modes", {})) != set(MODES):
+        raise PolicyError(f"policy mode must be one of {MODES}, and modes must describe exactly those")
+    chosen = data["modes"][data["mode"]]
+    data["contraditorio"] = chosen["contraditorio"]
+    for dotted, value in (chosen.get("overrides") or {}).items():
+        *path, last = dotted.split(".")
+        node = data
+        for key in path:
+            if not isinstance(node.get(key), dict):
+                raise PolicyError(f"modes.{data['mode']}.overrides: {dotted} is not a path in the policy")
+            node = node[key]
+        if last not in node:
+            raise PolicyError(f"modes.{data['mode']}.overrides: {dotted} is not a path in the policy")
+        node[last] = value
     _check(data)
-    return Policy(version=str(data["version"]), data=data)
+    return data
 
 
 def _check(data: dict) -> None:
-    for key in ("version", "autonomy", "assessment", "planning", "budget", "research", "analysis", "checks", "drafting",
+    for key in ("version", "mode", "modes", "triangulation", "autonomy", "assessment", "planning", "budget", "research", "analysis", "checks", "drafting",
                 "article_checks", "review", "approval", "correction", "stages"):
         if key not in data:
             raise PolicyError(f"policy is missing {key}")
@@ -155,6 +201,15 @@ def _check(data: dict) -> None:
         raise PolicyError("drafting.contraditorio_on names an unknown trigger")
     if "{targets}" not in d["response_statement"] or "{editor}" not in d["ai_disclosure"]:
         raise PolicyError("drafting.response_statement needs {targets} and drafting.ai_disclosure needs {editor}")
+    if "{targets}" not in d["no_contact_statement"] or {"{targets}", "{questions}"} - set(_fields(d["open_questions_statement"])):
+        raise PolicyError("drafting.no_contact_statement needs {targets}; drafting.open_questions_statement needs {targets} and {questions}")
+    if not d["no_contact_disclosure"].strip():
+        raise PolicyError("drafting.no_contact_disclosure must not be empty")
+    t = data["triangulation"]
+    if int(t["min_independent_origins"]) < 2:
+        raise PolicyError("triangulation.min_independent_origins must be at least 2")
+    if set(t["required_for"]) - set(EPISTEMIC_CLASSES):
+        raise PolicyError("triangulation.required_for names an unknown epistemic class")
     if set(d["next_state"]) != {"passed", "failed"} or set(d["next_state"].values()) - set(STATES):
         raise PolicyError("drafting.next_state must map passed and failed to known states")
     if not 0 <= float(data["article_checks"]["max_unmapped_share"]) <= 1:
@@ -172,3 +227,7 @@ def _check(data: dict) -> None:
     for name in ("assess", "plan", "research", "search", "analyse", "draft", "review", "correct"):
         if name not in data["stages"]:
             raise PolicyError(f"stages.{name} missing")
+
+
+def _fields(template: str) -> list[str]:
+    return ["{" + f + "}" for _, f, _, _ in string.Formatter().parse(template) if f]

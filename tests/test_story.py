@@ -10,13 +10,20 @@ from journalist.engine import approval, correct, draft, review, story
 from journalist.engine import analyse as analyse_engine
 from journalist.tools import numbers
 from tests.fakes import FakeModel, ResearchRadar
-from tests.test_analyse import calculation, case, good_claims, output, policy  # noqa: F401  (fixtures)
+from journalist.policy import load_policy
+from tests.test_analyse import calculation, case, good_claims, output  # noqa: F401  (fixtures)
 from tests.test_analyse import run as run_analysis
 from tests.test_research import MODEL
 
 FRAMEWORK = ("headline_supported", "material_relevance", "verifiable_claims", "quotes_support_claims", "numeric_errors",
              "unstated_assumptions", "alternative_explanations", "important_omissions", "contraditorio", "overreach",
              "proportionate_language", "fact_inference_separation", "reputational_risk", "adds_knowledge")
+
+
+@pytest.fixture()
+def policy():
+    """These tests cover journalist mode; tests/test_no_journalist.py covers the policy's default, no_journalist."""
+    return load_policy(mode="journalist")
 
 
 def S(text, claims=(), kind="fact"):
@@ -107,13 +114,14 @@ def test_draft_stores_sentences_mapped_to_claims_adds_the_response_statement_and
 
     data = sent(model)
     assert {c["key"] for c in data["claims"]} == {f"C{i}" for i in range(1, 7)}
-    assert data["contraditorio"] == {"required": True, "triggers": ["named_company_contract_change"]}
+    assert data["contraditorio"] == {"required": True, "triggers": ["named_company_contract_change"], "mode": "journalist"}
     assert data["calculations"][0]["result"] == "85.4" and data["previous_version"] is None
     assert data["claims"][0]["evidence"][0]["publisher"] == "Câmara Municipal de Évora"
 
     md = story.render(conn, a["id"], policy)
     assert md.startswith("# Obra do Rossio prolongada por 45 dias")
     assert "## Limitações" in md and "https://cm-evora.example/ata.html" in md and "Ainda sem aprovação editorial" in md
+    assert policy.drafting["no_contact_disclosure"] not in md and v["verification_mode"] == "journalist"
 
 
 def test_article_checks_catch_unmapped_sentences_wrong_numbers_and_a_missing_contraditorio(conn, policy, drafting):

@@ -57,6 +57,13 @@ uma tem uma `key` (C1, C2, …), uma frase em português de Portugal e uma class
   ficheiro; indica aqui o que só se vê lendo.
 - `gaps`: o que falta saber e limita as conclusões.
 - `human_review_triggers`: chaves de `autonomy.mandatory_human_review` que se aplicam ao que foi encontrado.
+- Em modo `no_journalist` (ver `mode` na política), ninguém pode confirmar factos junto das pessoas. Uma
+  afirmação de uma classe em `mode.triangulation.required_for` só passa as verificações se a evidência
+  `supports` incluir um registo primário (fonte de tipo em `primary_kinds`) ou vier de pelo menos
+  `min_independent_origins` origens independentes. Se não for o caso, classifica-a `attributed` (quem o diz,
+  "segundo o jornal X") ou mais abaixo, e diz em `limitation` que não foi confirmada de forma independente.
+  Declara em `source_relations` as fontes que se reproduzem, para não contarem como independentes.
+- Em modo `no_journalist`, o que só as pessoas envolvidas poderiam esclarecer vai em `gaps`.
 - Se `previous_analysis` vier preenchido, as verificações falharam em `check_failures`: corrige essas
   afirmações (reclassifica, corrige o número, liga o cálculo ou retira-as) em vez de as repetir.
 

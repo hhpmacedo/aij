@@ -1,5 +1,5 @@
 name: editorial-writing
-version: "0.1.0"
+version: "0.2.0"
 purpose: >
   Write the article (PRD §16) from the checked claims of the latest analysis: a story brief (§16.1), then headline,
   subheadline, lead, body and limitations as sentences, each mapped to the claims it rests on, and a contraditório
@@ -15,4 +15,4 @@ quality_criteria:
   - Inferências, hipóteses, estimativas e declarações atribuídas são escritas como tal.
   - A informação principal vem primeiro; o contexto é proporcional; não há dramatização nem clickbait.
   - As limitações relevantes estão ditas ao leitor.
-  - Quem é visado tem um pedido de esclarecimento preparado; o texto nunca diz que alguém foi contactado.
+  - Quem é visado está em information_request (pedido para enviar, ou perguntas que ficam por esclarecer sem jornalista); o texto nunca diz que alguém foi contactado.

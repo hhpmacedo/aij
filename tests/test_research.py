@@ -236,11 +236,82 @@ def test_hard_ceiling_suspends(conn, policy, tools):
     assert workspace.get_assignment(conn, a["id"])["state"] == "suspended"
 
 
-def test_needing_a_person_routes_to_human_review(conn, policy, tools):
+def test_needing_a_person_routes_to_human_review_in_journalist_mode(conn, tools):
+    policy = load_policy(mode="journalist")
     a = planned(conn, policy)
     out, _ = run(conn, policy, tools, a, step_output(action("stop", stop_reason="needs_human_contact", rationale="só a câmara sabe")))
     assert workspace.get_assignment(conn, a["id"])["state"] == "awaiting_human_review"
     assert out.run["detail"] == "model stopped: só a câmara sabe"
+    assert out.run["verification_mode"] == "journalist"
+
+
+def test_needing_a_person_moves_on_to_analysis_without_a_journalist(conn, policy, tools):
+    a = planned(conn, policy)
+    out, _ = run(conn, policy, tools, a, step_output(action("stop", stop_reason="needs_human_contact", rationale="só a câmara sabe")))
+    assert workspace.get_assignment(conn, a["id"])["state"] == "analysing"
+    assert out.run["verification_mode"] == "no_journalist"
+
+
+def press_page(title, body):
+    return ("text/html; charset=utf-8", f"<html><head><title>{title}</title></head><body><p>{body}</p></body></html>".encode())
+
+
+def test_without_a_journalist_a_question_is_answered_only_when_triangulated(conn, policy, tmp_path):
+    """One press article does not answer a question; a second, independent one does. Each step is shown the signal."""
+    quote = "a empreitada foi prorrogada por 45 dias"
+    pages = {"https://jornal-a.example/n1": press_page("Notícia A", f"Segundo a câmara, {quote}."),
+             "https://jornal-b.example/n2": press_page("Notícia B", f"O vereador confirmou que {quote}.")}
+    tools = engine.Tools(radar=ResearchRadar(), searcher=FakeSearch(), fetcher=archive.Fetcher(transport=transport(pages)), data_dir=tmp_path)
+    a = planned(conn, policy)
+    answer = [{"question": 1, "status": "answered", "answer": "45 dias."}]
+
+    def press(ref, publisher):
+        return [{"ref": ref, "publisher": publisher, "kind": "press", "published_on": "", "relation": "Notícia", "limitations": ""}]
+
+    run(conn, policy, tools, a, step_output(action("fetch", question=1, url="https://jornal-a.example/n1")), max_steps=1)
+    doc_a = conn.execute("SELECT id FROM source_document ORDER BY created_at DESC LIMIT 1").fetchone()["id"]
+    _, m = run(conn, policy, tools, a, step_output(action("fetch", question=1, url="https://jornal-b.example/n2"),
+                                                     evidence=[evidence(f"doc:{doc_a}", quote)], question_updates=answer,
+                                                     sources=press(f"doc:{doc_a}", "Jornal A")), max_steps=1)
+    q1 = workspace.get_brief(conn, a["id"])["questions"][0]
+    assert q1["status"] == "partially_answered"
+    assert "not triangulated" in workspace.research_log(conn, a["id"])[-1]["rejected_detail"][-1]["reason"]
+
+    doc_b = conn.execute("SELECT id FROM source_document ORDER BY created_at DESC LIMIT 1").fetchone()["id"]
+    _, m = run(conn, policy, tools, a, step_output(action("stop", stop_reason="questions_resolved"),
+                                                     evidence=[evidence(f"doc:{doc_b}", quote)], question_updates=answer,
+                                                     sources=press(f"doc:{doc_b}", "Jornal B")), max_steps=1)
+    assert sent(m, 0)["questions"][0]["origins"] == {"independent": 1, "primary": False, "triangulated": False}
+    assert workspace.get_brief(conn, a["id"])["questions"][0]["status"] == "answered"
+
+
+def test_without_a_journalist_two_items_from_one_publisher_are_one_origin(conn, policy, tmp_path):
+    quote = "a empreitada foi prorrogada por 45 dias"
+    pages = {f"https://jornal-a.example/n{i}": press_page(f"Notícia {i}", f"Texto {i}: {quote}.") for i in (1, 2)}
+    tools = engine.Tools(radar=ResearchRadar(), searcher=FakeSearch(), fetcher=archive.Fetcher(transport=transport(pages)), data_dir=tmp_path)
+    a = planned(conn, policy)
+    run(conn, policy, tools, a, step_output(action("fetch", question=1, url="https://jornal-a.example/n1")), max_steps=1)
+    run(conn, policy, tools, a, step_output(action("fetch", question=1, url="https://jornal-a.example/n2")), max_steps=1)
+    docs = [r["id"] for r in conn.execute("SELECT id FROM source_document ORDER BY created_at")]
+    run(conn, policy, tools, a, step_output(action("stop", stop_reason="questions_resolved"),
+                                            evidence=[evidence(f"doc:{d}", quote) for d in docs],
+                                            question_updates=[{"question": 1, "status": "answered", "answer": "45 dias."}]), max_steps=1)
+    assert workspace.get_brief(conn, a["id"])["questions"][0]["status"] == "partially_answered"
+
+
+def test_in_journalist_mode_triangulation_is_shown_but_not_enforced(conn, tmp_path):
+    policy = load_policy(mode="journalist")
+    quote = "a empreitada foi prorrogada por 45 dias"
+    pages = {"https://jornal-a.example/n1": press_page("Notícia A", f"Segundo a câmara, {quote}.")}
+    tools = engine.Tools(radar=ResearchRadar(), searcher=FakeSearch(), fetcher=archive.Fetcher(transport=transport(pages)), data_dir=tmp_path)
+    a = planned(conn, policy)
+    run(conn, policy, tools, a, step_output(action("fetch", question=1, url="https://jornal-a.example/n1")), max_steps=1)
+    doc = conn.execute("SELECT id FROM source_document").fetchone()["id"]
+    run(conn, policy, tools, a, step_output(action("radar_search", query="Rossio"), evidence=[evidence(f"doc:{doc}", quote)],
+                                            question_updates=[{"question": 1, "status": "answered", "answer": "45 dias."}]), max_steps=1)
+    assert workspace.get_brief(conn, a["id"])["questions"][0]["status"] == "answered"
+    _, m = run(conn, policy, tools, a, step_output(action("stop", stop_reason="diminishing_returns")), max_steps=1)
+    assert sent(m, 0)["questions"][0]["origins"]["triangulated"] is False
 
 
 def test_new_questions_respect_the_policy_maximum(conn, policy, tools):

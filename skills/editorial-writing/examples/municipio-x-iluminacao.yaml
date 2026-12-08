@@ -102,6 +102,7 @@ input:
     unit: '%'
   contraditorio:
     required: true
+    mode: journalist
     triggers:
     - named_company_contract_change
   previous_version: null
