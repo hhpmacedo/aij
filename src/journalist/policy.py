@@ -12,6 +12,10 @@ from journalist.workspace import STATES
 POLICY_PATH = Path(__file__).resolve().parents[2] / "policy" / "editorial-policy.yaml"
 
 DECISIONS = ("factual_news", "investigate", "explainer", "monitor", "aggregate", "route_to_human", "archive", "do_not_proceed")
+STOP_REASONS = (
+    "questions_resolved", "diminishing_returns", "sources_insufficient", "limit_reached", "cost_share_reached",
+    "budget_exceeded", "needs_human_contact", "editorial_risk",
+)
 DIMENSIONS = (
     "public_interest", "impact", "novelty", "timeliness", "proximity",
     "explanatory_value", "investigative_value", "added_value", "evidence", "feasibility",
@@ -62,6 +66,13 @@ class Policy:
             decision = fallback
         return decision, adjustments
 
+    @property
+    def research(self) -> dict[str, Any]:
+        return self.data["research"]
+
+    def research_next_state(self, stop_reason: str) -> str:
+        return self.data["research"]["next_state"][stop_reason]
+
     def next_state(self, decision: str) -> str:
         return self.data["assessment"]["next_state"][decision]
 
@@ -84,7 +95,7 @@ def load_policy(path: Path = POLICY_PATH) -> Policy:
 
 
 def _check(data: dict) -> None:
-    for key in ("version", "autonomy", "assessment", "planning", "budget", "stages"):
+    for key in ("version", "autonomy", "assessment", "planning", "budget", "research", "stages"):
         if key not in data:
             raise PolicyError(f"policy is missing {key}")
     a = data["assessment"]
@@ -102,6 +113,17 @@ def _check(data: dict) -> None:
         raise PolicyError("assessment.plannable or route_to_human_on names something unknown")
     if Decimal(str(data["budget"]["max_cost_usd"])) <= 0:
         raise PolicyError("budget.max_cost_usd must be positive")
-    for name in ("assess", "plan"):
+    r = data["research"]
+    if set(r["next_state"]) != set(STOP_REASONS):
+        raise PolicyError(f"research.next_state must map exactly {STOP_REASONS}")
+    bad = {k: v for k, v in r["next_state"].items() if v not in STATES}
+    if bad:
+        raise PolicyError(f"research.next_state names unknown states {bad}")
+    if not 0 < float(r["max_cost_share"]) <= 1:
+        raise PolicyError("research.max_cost_share must be in (0, 1]")
+    for key in ("max_steps_per_question", "stall_iterations", "document_chars", "max_documents_per_step", "search_results"):
+        if int(r[key]) < 1:
+            raise PolicyError(f"research.{key} must be at least 1")
+    for name in ("assess", "plan", "research", "search"):
         if name not in data["stages"]:
             raise PolicyError(f"stages.{name} missing")

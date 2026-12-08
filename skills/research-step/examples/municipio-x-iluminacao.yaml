@@ -1,0 +1,74 @@
+# Illustrative only: a made-up municipality and contract, to show the shape of one step.
+input:
+  subject: Contrato de iluminação pública do Município X
+  main_question: Porque aumentou o preço do contrato de iluminação pública depois de assinado?
+  brief:
+    relevance: Contrato público cujo valor mudou sem explicação pública.
+    known_facts:
+      - {fact: "A câmara aprovou uma modificação ao contrato em 2026-03-10.", refs: ["radar:item:itm_ex1"]}
+    unknowns: ["Valor da modificação", "Fundamento legal"]
+    limitations: ["O edital não indica valores."]
+    editorial_risks: ["Tratar uma modificação como irregularidade sem evidência."]
+    completion_criteria: ["Valor e fundamento documentados, ou confirmados como não públicos."]
+    potential_sources:
+      - {name: Ata completa da reunião, kind: council_minutes, why: Fundamentação da deliberação}
+  questions:
+    - {ordinal: 1, text: "Qual o valor da modificação?", category: magnitude, priority: 1, status: open, answer: "", evidence: 0, steps: 1}
+    - {ordinal: 2, text: "Qual o fundamento invocado?", category: why, priority: 2, status: open, answer: "", evidence: 0, steps: 0}
+  hypotheses:
+    - {ordinal: 1, statement: "A modificação resulta de revisão de preços.", status: open, would_support: ["Ata refere revisão de preços"], would_refute: ["Ata refere trabalhos novos"]}
+  focus_question: 1
+  evidence_so_far: []
+  consulted:
+    - {ref: "doc:doc_ex2", url: "https://cm-x.example/atas/2026-03-10.pdf", title: "Ata n.º 6/2026"}
+  last_action:
+    tool: fetch
+    args: {query: null, url: "https://cm-x.example/atas/2026-03-10.pdf", id: null, offset: null, buyer: null, supplier: null, year: null}
+    rationale: A ata completa deve ter o valor e o fundamento.
+    status: ok
+    error: null
+  documents:
+    - ref: "doc:doc_ex2"
+      kind: web_document
+      title: Ata n.º 6/2026
+      url: https://cm-x.example/atas/2026-03-10.pdf
+      date: "2026-03-10"
+      text: "Ponto 4. Contrato de iluminação pública. Foi aprovada, por maioria, a revisão extraordinária de preços no valor de 48.200,00 euros, ao abrigo do Decreto-Lei n.º 36/2022, por aumento do custo dos materiais."
+      offset: 0
+      total_chars: 196
+      truncated: false
+  listing: []
+  budget: {steps_left: 12, tool_calls_left: 30, research_cost_left_usd: "2.40", max_questions: 12, questions: 2}
+output:
+  evidence:
+    - ref: "doc:doc_ex2"
+      quote: "a revisão extraordinária de preços no valor de 48.200,00 euros"
+      stance: supports
+      question: 1
+      hypothesis: 1
+      note: A ata indica o valor da revisão de preços aprovada.
+    - ref: "doc:doc_ex2"
+      quote: "ao abrigo do Decreto-Lei n.º 36/2022, por aumento do custo dos materiais"
+      stance: supports
+      question: 2
+      hypothesis: 1
+      note: A ata indica o regime legal invocado e o motivo declarado.
+  question_updates:
+    - {question: 1, status: answered, answer: "48.200,00 euros de revisão extraordinária de preços, segundo a ata."}
+    - {question: 2, status: partially_answered, answer: "A ata invoca o DL 36/2022 e o aumento do custo dos materiais; falta ver se os requisitos do regime se aplicam."}
+  hypothesis_updates:
+    - {hypothesis: 1, status: supported, reason: "A ata descreve a modificação como revisão extraordinária de preços."}
+  new_questions: []
+  sources:
+    - ref: "doc:doc_ex2"
+      publisher: Câmara Municipal de X
+      kind: council_minutes
+      published_on: "2026-03-10"
+      relation: Ata da reunião que aprovou a modificação
+      limitations: Documento da entidade contratante; não inclui o cálculo da revisão.
+  next_action:
+    tool: web_search
+    args: {query: "Decreto-Lei 36/2022 revisão extraordinária de preços requisitos", url: null, id: null, offset: null, buyer: null, supplier: null, year: null}
+    question: 2
+    rationale: Confirmar na legislação os requisitos do regime invocado.
+    stop_reason: none

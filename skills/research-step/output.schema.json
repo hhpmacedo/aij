@@ -1,0 +1,338 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evidence",
+    "question_updates",
+    "hypothesis_updates",
+    "new_questions",
+    "sources",
+    "next_action"
+  ],
+  "properties": {
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref",
+          "quote",
+          "stance",
+          "question",
+          "hypothesis",
+          "note"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "ref de um documento em documents"
+          },
+          "quote": {
+            "type": "string",
+            "description": "Excerto copiado literalmente do texto do documento, sem correções; uma ou poucas frases."
+          },
+          "stance": {
+            "type": "string",
+            "enum": [
+              "supports",
+              "contradicts",
+              "context"
+            ]
+          },
+          "question": {
+            "type": "integer",
+            "description": "ordinal da pergunta a que a evidência responde"
+          },
+          "hypothesis": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ordinal da hipótese que apoia ou contraria, se alguma"
+          },
+          "note": {
+            "type": "string",
+            "description": "O que esta evidência mostra, numa frase. Sem inferências apresentadas como factos."
+          }
+        }
+      },
+      "description": "Só de documents deste passo; listagens não são citáveis."
+    },
+    "question_updates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "question",
+          "status",
+          "answer"
+        ],
+        "properties": {
+          "question": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "partially_answered",
+              "answered",
+              "unanswerable",
+              "dropped"
+            ]
+          },
+          "answer": {
+            "type": "string",
+            "description": "Resposta atual com base na evidência registada, ou porque não tem resposta pública."
+          }
+        }
+      }
+    },
+    "hypothesis_updates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "hypothesis",
+          "status",
+          "reason"
+        ],
+        "properties": {
+          "hypothesis": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "supported",
+              "refuted",
+              "inconclusive",
+              "dropped"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "new_questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "category",
+          "priority",
+          "rationale"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "what",
+              "who",
+              "when",
+              "where",
+              "how",
+              "why",
+              "what_changed",
+              "why_changed",
+              "magnitude",
+              "comparison",
+              "who_affected",
+              "who_benefits",
+              "who_pays",
+              "mechanism",
+              "incentives",
+              "consequences",
+              "unknowns",
+              "disconfirming",
+              "domain"
+            ]
+          },
+          "priority": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "rationale": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Perguntas que a pesquisa revelou; respeita o máximo de perguntas indicado em budget."
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref",
+          "publisher",
+          "kind",
+          "published_on",
+          "relation",
+          "limitations"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "ref doc:… de um documento web em documents"
+          },
+          "publisher": {
+            "type": "string",
+            "description": "Autor ou instituição"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "official_record",
+              "council_minutes",
+              "procurement_portal",
+              "legislation",
+              "funding_programme",
+              "court_or_audit",
+              "dataset",
+              "press",
+              "other"
+            ]
+          },
+          "published_on": {
+            "type": "string",
+            "description": "Data de publicação tal como a fonte a indica, ou vazio"
+          },
+          "relation": {
+            "type": "string",
+            "description": "Relação com o assunto"
+          },
+          "limitations": {
+            "type": "string",
+            "description": "Limitações e possíveis conflitos de interesse"
+          }
+        }
+      },
+      "description": "Metadados das fontes web lidas neste passo."
+    },
+    "next_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tool",
+        "args",
+        "question",
+        "rationale",
+        "stop_reason"
+      ],
+      "properties": {
+        "tool": {
+          "type": "string",
+          "enum": [
+            "radar_search",
+            "radar_item",
+            "radar_contracts",
+            "radar_contract",
+            "web_search",
+            "fetch",
+            "read",
+            "stop"
+          ]
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "query",
+            "url",
+            "id",
+            "offset",
+            "buyer",
+            "supplier",
+            "year"
+          ],
+          "properties": {
+            "query": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "offset": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "buyer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "supplier": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "year": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "description": "Preenche só os argumentos da ferramenta escolhida; os outros a null."
+        },
+        "question": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "ordinal da pergunta que esta ação serve"
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "stop_reason": {
+          "type": "string",
+          "enum": [
+            "questions_resolved",
+            "diminishing_returns",
+            "sources_insufficient",
+            "needs_human_contact",
+            "editorial_risk",
+            "none"
+          ],
+          "description": "none, exceto quando tool é stop."
+        }
+      }
+    }
+  }
+}

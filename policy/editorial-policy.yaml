@@ -4,7 +4,7 @@
 # v0: defaults chosen before the owner has answered technical-discovery §11 (editor, spending ceiling).
 # Values marked DEFAULT are placeholders to be replaced after the first measured runs or an owner decision.
 
-version: "0.1.0"
+version: "0.2.0"
 
 mission: >
   Informar o público sobre decisões e gastos públicos com factos verificados, contexto e explicação,
@@ -108,7 +108,36 @@ budget:
   max_iterations: 30           # DEFAULT
   max_tool_calls: 60           # DEFAULT
 
+# The research loop (PRD §11.3, §11.4; technical-discovery §4.3). Every stop criterion here is checked by code
+# before each iteration; the model may also stop, giving one of the reasons under next_state.
+research:
+  max_cost_share: 0.6          # DEFAULT: stop once spend reaches this share of budget.max_cost_usd, leaving the rest
+                               # for analysis, drafting and review
+  max_steps_per_question: 6    # DEFAULT: a question stops being picked after this many steps focused on it
+  stall_iterations: 4          # DEFAULT: stop after this many steps in a row with no new evidence and no question resolved
+  document_chars: 30000        # DEFAULT: text of one document shown per step; the model reads further with `read`
+  max_documents_per_step: 3    # News Radar search can return many items; the rest are listed, not shown in full
+  search_results: 8
+  search_tool: web_search_20260318   # hosted search tool type; the provider is open (technical-discovery §4.1)
+  fetch:
+    timeout_s: 30
+    max_bytes: 20000000
+    user_agent: "aij-research/0.1"
+  # Where the assignment goes when a run ends, by stop reason. Running out of the research share still moves on to
+  # analysis with what was found; the hard ceiling (budget_exceeded) suspends, since nothing after it can run.
+  next_state:
+    questions_resolved: analysing
+    diminishing_returns: analysing
+    sources_insufficient: analysing
+    limit_reached: analysing
+    cost_share_reached: analysing
+    budget_exceeded: suspended
+    needs_human_contact: awaiting_human_review
+    editorial_risk: awaiting_human_review
+
 # Model per stage. `model: null` uses AIJ_MODEL (default claude-opus-5-5).
 stages:
   assess: {model: null, effort: medium, max_tokens: 8000}
   plan: {model: null, effort: high, max_tokens: 16000}
+  research: {model: null, effort: high, max_tokens: 16000}
+  search: {model: null, effort: low, max_tokens: 4000}    # one hosted search per call; a cheaper model fits here
