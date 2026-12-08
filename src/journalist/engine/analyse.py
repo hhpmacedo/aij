@@ -201,7 +201,7 @@ def _input(conn, policy: Policy, assignment: dict, brief: dict, previous: dict |
         """
         SELECT e.id, e.question_id, e.hypothesis_id, e.stance, e.quote, e.note,
                coalesce(e.radar_ref, 'doc:' || e.source_document_id) AS ref
-        FROM evidence e WHERE e.assignment_id = %s ORDER BY e.created_at DESC, e.id DESC LIMIT %s
+        FROM evidence e WHERE e.assignment_id = %s AND e.withdrawn_reason IS NULL ORDER BY e.created_at DESC, e.id DESC LIMIT %s
         """,
         (aid, int(limits["max_evidence"])),
     ).fetchall()
@@ -247,9 +247,7 @@ def _input(conn, policy: Policy, assignment: dict, brief: dict, previous: dict |
 def _previous(conn, assignment_id: str, previous: dict | None) -> dict | None:
     if previous is None:
         return None
-    run = conn.execute(
-        "SELECT id FROM check_run WHERE analysis_id = %s ORDER BY created_at DESC, id DESC LIMIT 1", (previous["id"],)
-    ).fetchone()
+    run = workspace.latest_claim_check_run(conn, previous["id"])
     failures = []
     if run:
         failures = [

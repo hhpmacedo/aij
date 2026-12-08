@@ -17,6 +17,11 @@ STOP_REASONS = (
     "budget_exceeded", "needs_human_contact", "editorial_risk",
 )
 EPISTEMIC_CLASSES = ("documented_fact", "attributed", "estimate", "inference", "hypothesis", "contested", "unknown")   # PRD §15.2
+REVIEW_OUTCOMES = (
+    "ready_for_approval", "requires_research", "requires_corrections", "requires_specialist_review",
+    "requires_human_investigation", "insufficient_evidence", "rejected",
+)   # PRD §17.3
+SEVERITIES = ("blocker", "major", "minor")
 DIMENSIONS = (
     "public_interest", "impact", "novelty", "timeliness", "proximity",
     "explanatory_value", "investigative_value", "added_value", "evidence", "feasibility",
@@ -80,11 +85,20 @@ class Policy:
     def plannable(self, decision: str) -> bool:
         return decision in self.data["assessment"]["plannable"]
 
+    @property
+    def drafting(self) -> dict[str, Any]:
+        return self.data["drafting"]
+
+    @property
+    def review(self) -> dict[str, Any]:
+        return self.data["review"]
+
     def for_prompt(self) -> dict[str, Any]:
         """The parts of the policy a skill should reason with; the code-enforced sections stay out."""
         keys = (
             "version", "mission", "domains", "audiences", "public_interest_criteria", "judge_public_interest_apart_from_audience",
-            "sources", "verification", "independence", "contraditorio", "autonomy", "publication",
+            "sources", "verification", "independence", "contraditorio", "autonomy", "publication", "corrections",
+            "ai_transparency",
         )
         return {k: self.data[k] for k in keys if k in self.data}
 
@@ -96,7 +110,8 @@ def load_policy(path: Path = POLICY_PATH) -> Policy:
 
 
 def _check(data: dict) -> None:
-    for key in ("version", "autonomy", "assessment", "planning", "budget", "research", "analysis", "checks", "stages"):
+    for key in ("version", "autonomy", "assessment", "planning", "budget", "research", "analysis", "checks", "drafting",
+                "article_checks", "review", "approval", "correction", "stages"):
         if key not in data:
             raise PolicyError(f"policy is missing {key}")
     a = data["assessment"]
@@ -133,6 +148,27 @@ def _check(data: dict) -> None:
     for key in ("max_claims", "max_evidence", "quote_chars"):
         if int(data["analysis"][key]) < 1:
             raise PolicyError(f"analysis.{key} must be at least 1")
-    for name in ("assess", "plan", "research", "search", "analyse"):
+    d = data["drafting"]
+    if not d["content_types"] or int(d["max_sentences"]) < 3:
+        raise PolicyError("drafting needs content_types and max_sentences of at least 3")
+    if set(d["contraditorio_on"]) - set(data["autonomy"]["mandatory_human_review"]):
+        raise PolicyError("drafting.contraditorio_on names an unknown trigger")
+    if "{targets}" not in d["response_statement"] or "{editor}" not in d["ai_disclosure"]:
+        raise PolicyError("drafting.response_statement needs {targets} and drafting.ai_disclosure needs {editor}")
+    if set(d["next_state"]) != {"passed", "failed"} or set(d["next_state"].values()) - set(STATES):
+        raise PolicyError("drafting.next_state must map passed and failed to known states")
+    if not 0 <= float(data["article_checks"]["max_unmapped_share"]) <= 1:
+        raise PolicyError("article_checks.max_unmapped_share must be in [0, 1]")
+    rv = data["review"]
+    if set(rv["next_state"]) != set(REVIEW_OUTCOMES) or set(rv["next_state"].values()) - set(STATES):
+        raise PolicyError(f"review.next_state must map exactly {REVIEW_OUTCOMES} to known states")
+    if set(rv["blocking_severities"]) - set(SEVERITIES) or int(rv["max_rounds"]) < 1:
+        raise PolicyError("review.blocking_severities names an unknown severity, or max_rounds is below 1")
+    ap = data["approval"]
+    if ap["reject_state"] not in STATES or set(ap["return_to"]) - set(STATES) or "approved" in ap["return_to"]:
+        raise PolicyError("approval.reject_state and return_to must be known states other than approved")
+    if data["correction"]["next_state"] not in STATES:
+        raise PolicyError("correction.next_state must be a known state")
+    for name in ("assess", "plan", "research", "search", "analyse", "draft", "review", "correct"):
         if name not in data["stages"]:
             raise PolicyError(f"stages.{name} missing")

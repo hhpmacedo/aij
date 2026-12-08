@@ -1,0 +1,224 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "subject",
+    "story",
+    "correction",
+    "affected_claims",
+    "affected_sentences",
+    "claims"
+  ],
+  "properties": {
+    "subject": {
+      "type": "string"
+    },
+    "story": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "sentences"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "sentences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ordinal",
+              "part",
+              "kind",
+              "text",
+              "claims"
+            ],
+            "properties": {
+              "ordinal": {
+                "type": "integer"
+              },
+              "part": {
+                "type": "string",
+                "enum": [
+                  "headline",
+                  "subheadline",
+                  "lead",
+                  "body",
+                  "limitations"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "fact",
+                  "transition",
+                  "limitation",
+                  "response"
+                ]
+              },
+              "text": {
+                "type": "string"
+              },
+              "claims": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "correction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_kind",
+        "target",
+        "change",
+        "reason"
+      ],
+      "properties": {
+        "target_kind": {
+          "type": "string",
+          "enum": [
+            "claim",
+            "evidence"
+          ]
+        },
+        "target": {
+          "type": "string"
+        },
+        "change": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "withdraw",
+            "text",
+            "class"
+          ],
+          "properties": {
+            "withdraw": {
+              "type": "boolean"
+            },
+            "text": {
+              "type": "string"
+            },
+            "class": {
+              "type": "string"
+            }
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "affected_claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "distance",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "distance": {
+            "type": "integer"
+          },
+          "before": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text",
+              "class"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "class": {
+                "type": "string"
+              }
+            }
+          },
+          "after": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "text",
+              "class"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "class": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "affected_sentences": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "text",
+          "class",
+          "attributed_to",
+          "limitation"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string",
+            "enum": [
+              "documented_fact",
+              "attributed",
+              "estimate",
+              "inference",
+              "hypothesis",
+              "contested",
+              "unknown"
+            ]
+          },
+          "attributed_to": {
+            "type": "string"
+          },
+          "limitation": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

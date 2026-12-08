@@ -1,0 +1,457 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "outcome",
+    "framework",
+    "findings",
+    "information_gain",
+    "followups",
+    "human_review_triggers"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "ready_for_approval",
+        "requires_research",
+        "requires_corrections",
+        "requires_specialist_review",
+        "requires_human_investigation",
+        "insufficient_evidence",
+        "rejected"
+      ]
+    },
+    "framework": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "headline_supported",
+        "material_relevance",
+        "verifiable_claims",
+        "quotes_support_claims",
+        "numeric_errors",
+        "unstated_assumptions",
+        "alternative_explanations",
+        "important_omissions",
+        "contraditorio",
+        "overreach",
+        "proportionate_language",
+        "fact_inference_separation",
+        "reputational_risk",
+        "adds_knowledge"
+      ],
+      "properties": {
+        "headline_supported": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "material_relevance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "verifiable_claims": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "quotes_support_claims": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "numeric_errors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "unstated_assumptions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "alternative_explanations": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "important_omissions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "contraditorio": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "overreach": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "proportionate_language": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "fact_inference_separation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "reputational_risk": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "adds_knowledge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessment",
+            "note"
+          ],
+          "properties": {
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "problem",
+                "not_applicable"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "description": "PRD §17.1, uma resposta por pergunta."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "question",
+          "severity",
+          "sentences",
+          "claims",
+          "detail",
+          "suggestion"
+        ],
+        "properties": {
+          "question": {
+            "type": "string",
+            "enum": [
+              "headline_supported",
+              "material_relevance",
+              "verifiable_claims",
+              "quotes_support_claims",
+              "numeric_errors",
+              "unstated_assumptions",
+              "alternative_explanations",
+              "important_omissions",
+              "contraditorio",
+              "overreach",
+              "proportionate_language",
+              "fact_inference_separation",
+              "reputational_risk",
+              "adds_knowledge"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "major",
+              "minor"
+            ]
+          },
+          "sentences": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "detail": {
+            "type": "string"
+          },
+          "suggestion": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "information_gain": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "claim",
+          "useful",
+          "why"
+        ],
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "useful": {
+            "type": "boolean"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "followups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "what",
+          "why"
+        ],
+        "properties": {
+          "what": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "human_review_triggers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

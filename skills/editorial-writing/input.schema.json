@@ -1,0 +1,439 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "subject",
+    "main_question",
+    "content_types",
+    "analysis",
+    "claims",
+    "calculations",
+    "contraditorio",
+    "previous_version",
+    "limits"
+  ],
+  "properties": {
+    "subject": {
+      "type": "string"
+    },
+    "main_question": {
+      "type": "string"
+    },
+    "content_types": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary",
+        "gaps",
+        "contradictions",
+        "human_review_triggers"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contradictions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "claims",
+              "note"
+            ],
+            "properties": {
+              "claims": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "human_review_triggers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "text",
+          "class",
+          "attributed_to",
+          "limitation",
+          "check_status",
+          "depends_on",
+          "calculation",
+          "evidence"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string",
+            "enum": [
+              "documented_fact",
+              "attributed",
+              "estimate",
+              "inference",
+              "hypothesis",
+              "contested",
+              "unknown"
+            ]
+          },
+          "attributed_to": {
+            "type": "string"
+          },
+          "limitation": {
+            "type": "string"
+          },
+          "check_status": {
+            "type": "string"
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "calculation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "stance",
+                "quote",
+                "ref",
+                "url",
+                "publisher",
+                "title"
+              ],
+              "properties": {
+                "stance": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "publisher": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "calculations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "description",
+          "expression",
+          "inputs",
+          "result",
+          "unit"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "expression": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "value",
+                "claim"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "claim": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "result": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "contraditorio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "triggers"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "triggers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "previous_version": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "sentences",
+        "check_failures",
+        "review",
+        "editor_notes"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "sentences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ordinal",
+              "part",
+              "kind",
+              "text",
+              "claims"
+            ],
+            "properties": {
+              "ordinal": {
+                "type": "integer"
+              },
+              "part": {
+                "type": "string",
+                "enum": [
+                  "headline",
+                  "subheadline",
+                  "lead",
+                  "body",
+                  "limitations"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "fact",
+                  "transition",
+                  "limitation",
+                  "response"
+                ]
+              },
+              "text": {
+                "type": "string"
+              },
+              "claims": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "check_failures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "check",
+              "subject",
+              "status",
+              "detail"
+            ],
+            "properties": {
+              "check": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "review": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "outcome",
+            "summary",
+            "findings"
+          ],
+          "properties": {
+            "outcome": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string"
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "question",
+                  "severity",
+                  "sentences",
+                  "claims",
+                  "detail",
+                  "suggestion"
+                ],
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "enum": [
+                      "headline_supported",
+                      "material_relevance",
+                      "verifiable_claims",
+                      "quotes_support_claims",
+                      "numeric_errors",
+                      "unstated_assumptions",
+                      "alternative_explanations",
+                      "important_omissions",
+                      "contraditorio",
+                      "overreach",
+                      "proportionate_language",
+                      "fact_inference_separation",
+                      "reputational_risk",
+                      "adds_knowledge"
+                    ]
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "blocker",
+                      "major",
+                      "minor"
+                    ]
+                  },
+                  "sentences": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "claims": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "detail": {
+                    "type": "string"
+                  },
+                  "suggestion": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "editor_notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_sentences"
+      ],
+      "properties": {
+        "max_sentences": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

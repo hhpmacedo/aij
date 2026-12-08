@@ -1,0 +1,17 @@
+name: adversarial-review
+version: "0.1.0"
+purpose: >
+  Review an article version critically (PRD §17) in its own context, against the original evidence, not the drafting
+  conversation: answer every question of the §17.1 framework, look for weaknesses (§17.2), record findings tied to
+  sentences and claims, judge information gain (technical-discovery C6), propose follow-ups and an outcome (§17.3).
+  Code checks every reference and may change the outcome (failed article checks, blocking findings, review rounds).
+stage: review
+tools: []
+output_language: pt-PT
+quality_criteria:
+  - Cada pergunta do quadro de revisão tem resposta, com nota quando há problema.
+  - Cada problema é um achado com as frases e afirmações em causa e uma sugestão concreta.
+  - As citações foram lidas contra as afirmações e as frases, não só o resumo.
+  - Foram procuradas explicações alternativas e omissões importantes.
+  - A concordância com o redator não é validação; o objetivo é testar, não contrariar.
+  - O resultado proposto é coerente com a gravidade dos achados.

@@ -1,0 +1,18 @@
+name: editorial-writing
+version: "0.1.0"
+purpose: >
+  Write the article (PRD §16) from the checked claims of the latest analysis: a story brief (§16.1), then headline,
+  subheadline, lead, body and limitations as sentences, each mapped to the claims it rests on, and a contraditório
+  draft for a person to send (§15.3). Code resolves the map, adds the no-response statement and the AI disclosure,
+  and runs the article-level checks (technical-discovery §4.4). Also revises a version after review or a person's notes.
+stage: draft
+tools: []
+output_language: pt-PT
+quality_criteria:
+  - Cada frase factual cita as afirmações em que assenta e não diz mais do que elas dizem.
+  - Todos os números de uma frase estão nas afirmações que cita ou nos seus cálculos.
+  - O título é sustentado por afirmações que o lead ou o corpo também apresentam.
+  - Inferências, hipóteses, estimativas e declarações atribuídas são escritas como tal.
+  - A informação principal vem primeiro; o contexto é proporcional; não há dramatização nem clickbait.
+  - As limitações relevantes estão ditas ao leitor.
+  - Quem é visado tem um pedido de esclarecimento preparado; o texto nunca diz que alguém foi contactado.

@@ -1,0 +1,546 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "subject",
+    "main_question",
+    "story",
+    "claims",
+    "calculations",
+    "analysis",
+    "checks",
+    "trigger_documents",
+    "previous_review"
+  ],
+  "properties": {
+    "subject": {
+      "type": "string"
+    },
+    "main_question": {
+      "type": "string"
+    },
+    "story": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "content_type",
+        "story_brief",
+        "sentences",
+        "information_request",
+        "notes_for_reviewer"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "content_type": {
+          "type": "string"
+        },
+        "story_brief": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "news",
+            "relevance",
+            "audience",
+            "new_information",
+            "essential_claims",
+            "context",
+            "limitations",
+            "content_type"
+          ],
+          "properties": {
+            "news": {
+              "type": "string"
+            },
+            "relevance": {
+              "type": "string"
+            },
+            "audience": {
+              "type": "string"
+            },
+            "new_information": {
+              "type": "string"
+            },
+            "essential_claims": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "context": {
+              "type": "string"
+            },
+            "limitations": {
+              "type": "string"
+            },
+            "content_type": {
+              "type": "string",
+              "enum": [
+                "factual_news",
+                "explainer",
+                "analysis",
+                "data_story",
+                "comparative",
+                "follow_up",
+                "investigation_dossier",
+                "briefing"
+              ]
+            }
+          },
+          "description": "PRD §16.1"
+        },
+        "sentences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ordinal",
+              "part",
+              "kind",
+              "text",
+              "claims"
+            ],
+            "properties": {
+              "ordinal": {
+                "type": "integer"
+              },
+              "part": {
+                "type": "string",
+                "enum": [
+                  "headline",
+                  "subheadline",
+                  "lead",
+                  "body",
+                  "limitations"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "fact",
+                  "transition",
+                  "limitation",
+                  "response"
+                ]
+              },
+              "text": {
+                "type": "string"
+              },
+              "claims": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "information_request": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "targets",
+            "questions",
+            "draft"
+          ],
+          "properties": {
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Pessoas ou organizações visadas a quem pedir esclarecimento; vazio se não houver."
+            },
+            "questions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "draft": {
+              "type": "string",
+              "description": "Texto do pedido, para uma pessoa rever e enviar."
+            }
+          }
+        },
+        "notes_for_reviewer": {
+          "type": "string"
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "text",
+          "class",
+          "attributed_to",
+          "limitation",
+          "check_status",
+          "depends_on",
+          "calculation",
+          "evidence"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string",
+            "enum": [
+              "documented_fact",
+              "attributed",
+              "estimate",
+              "inference",
+              "hypothesis",
+              "contested",
+              "unknown"
+            ]
+          },
+          "attributed_to": {
+            "type": "string"
+          },
+          "limitation": {
+            "type": "string"
+          },
+          "check_status": {
+            "type": "string"
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "calculation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "stance",
+                "quote",
+                "ref",
+                "url",
+                "publisher",
+                "title"
+              ],
+              "properties": {
+                "stance": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
+                },
+                "ref": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "publisher": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "calculations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "description",
+          "expression",
+          "inputs",
+          "result",
+          "unit"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "expression": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "value",
+                "claim"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "claim": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "result": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary",
+        "gaps",
+        "contradictions",
+        "human_review_triggers"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contradictions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "claims",
+              "note"
+            ],
+            "properties": {
+              "claims": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "human_review_triggers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "article",
+        "claims"
+      ],
+      "properties": {
+        "article": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "check",
+              "subject",
+              "status",
+              "detail"
+            ],
+            "properties": {
+              "check": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "check",
+              "subject",
+              "status",
+              "detail"
+            ],
+            "properties": {
+              "check": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "trigger_documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref",
+          "title",
+          "date",
+          "text"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "previous_review": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "outcome",
+        "summary",
+        "findings"
+      ],
+      "properties": {
+        "outcome": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "question",
+              "severity",
+              "sentences",
+              "claims",
+              "detail",
+              "suggestion"
+            ],
+            "properties": {
+              "question": {
+                "type": "string",
+                "enum": [
+                  "headline_supported",
+                  "material_relevance",
+                  "verifiable_claims",
+                  "quotes_support_claims",
+                  "numeric_errors",
+                  "unstated_assumptions",
+                  "alternative_explanations",
+                  "important_omissions",
+                  "contraditorio",
+                  "overreach",
+                  "proportionate_language",
+                  "fact_inference_separation",
+                  "reputational_risk",
+                  "adds_knowledge"
+                ]
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "blocker",
+                  "major",
+                  "minor"
+                ]
+              },
+              "sentences": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "claims": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "detail": {
+                "type": "string"
+              },
+              "suggestion": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

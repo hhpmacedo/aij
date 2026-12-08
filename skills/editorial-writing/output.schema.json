@@ -1,0 +1,282 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "story_brief",
+    "headline",
+    "subheadline",
+    "lead",
+    "body",
+    "limitations",
+    "information_request",
+    "notes_for_reviewer"
+  ],
+  "properties": {
+    "story_brief": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "news",
+        "relevance",
+        "audience",
+        "new_information",
+        "essential_claims",
+        "context",
+        "limitations",
+        "content_type"
+      ],
+      "properties": {
+        "news": {
+          "type": "string"
+        },
+        "relevance": {
+          "type": "string"
+        },
+        "audience": {
+          "type": "string"
+        },
+        "new_information": {
+          "type": "string"
+        },
+        "essential_claims": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "context": {
+          "type": "string"
+        },
+        "limitations": {
+          "type": "string"
+        },
+        "content_type": {
+          "type": "string",
+          "enum": [
+            "factual_news",
+            "explainer",
+            "analysis",
+            "data_story",
+            "comparative",
+            "follow_up",
+            "investigation_dossier",
+            "briefing"
+          ]
+        }
+      },
+      "description": "PRD §16.1"
+    },
+    "headline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "kind",
+        "claims"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Uma frase."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "fact",
+            "transition",
+            "limitation"
+          ],
+          "description": "fact: afirma algo e tem de citar afirmações; transition: liga ou anuncia, sem factos nem números; limitation: diz o que não se sabe."
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Keys das afirmações em que a frase assenta."
+        }
+      }
+    },
+    "subheadline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "kind",
+          "claims"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Uma frase."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fact",
+              "transition",
+              "limitation"
+            ],
+            "description": "fact: afirma algo e tem de citar afirmações; transition: liga ou anuncia, sem factos nem números; limitation: diz o que não se sabe."
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Keys das afirmações em que a frase assenta."
+          }
+        }
+      },
+      "description": "Zero ou uma frase."
+    },
+    "lead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "kind",
+          "claims"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Uma frase."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fact",
+              "transition",
+              "limitation"
+            ],
+            "description": "fact: afirma algo e tem de citar afirmações; transition: liga ou anuncia, sem factos nem números; limitation: diz o que não se sabe."
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Keys das afirmações em que a frase assenta."
+          }
+        }
+      }
+    },
+    "body": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sentences"
+        ],
+        "properties": {
+          "sentences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "kind",
+                "claims"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "description": "Uma frase."
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "fact",
+                    "transition",
+                    "limitation"
+                  ],
+                  "description": "fact: afirma algo e tem de citar afirmações; transition: liga ou anuncia, sem factos nem números; limitation: diz o que não se sabe."
+                },
+                "claims": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Keys das afirmações em que a frase assenta."
+                }
+              }
+            }
+          }
+        }
+      },
+      "description": "Parágrafos."
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "kind",
+          "claims"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Uma frase."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fact",
+              "transition",
+              "limitation"
+            ],
+            "description": "fact: afirma algo e tem de citar afirmações; transition: liga ou anuncia, sem factos nem números; limitation: diz o que não se sabe."
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Keys das afirmações em que a frase assenta."
+          }
+        }
+      }
+    },
+    "information_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targets",
+        "questions",
+        "draft"
+      ],
+      "properties": {
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Pessoas ou organizações visadas a quem pedir esclarecimento; vazio se não houver."
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "draft": {
+          "type": "string",
+          "description": "Texto do pedido, para uma pessoa rever e enviar."
+        }
+      }
+    },
+    "notes_for_reviewer": {
+      "type": "string"
+    }
+  }
+}

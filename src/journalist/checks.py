@@ -9,8 +9,20 @@
 | independence      | claim       | how many independent origins its supporting evidence has (same file, publisher or declared relation count once) |
 | class_language    | claim       | an inference, hypothesis, estimate or attributed claim is worded as one (heuristic; warns) |
 
-Each result is pass, fail, warn or skip. A run passes when nothing fails. The article-level checks (every sentence
-maps to a claim, every number in the article maps to a claim) come with the article in increment 5.
+Each result is pass, fail, warn or skip. A run passes when nothing fails.
+
+Article-level checks (`run_story`), on one story version and the claims of the analysis it was written from:
+
+| check             | subject  | what it establishes                                                                    |
+|-------------------|----------|----------------------------------------------------------------------------------------|
+| sentence_claims   | sentence | a fact sentence maps to at least one claim; headline and lead are fact sentences        |
+| article_numbers   | sentence | every number in the sentence stands for a value of a claim it maps to                    |
+| claim_checked     | sentence | every claim it maps to passed the claim checks                                          |
+| class_language    | sentence | a sentence resting on an inference, hypothesis, estimate or attributed claim says so (warns) |
+| headline_support  | story    | the headline's claims are also stated in the lead or body (warns)                       |
+| unmapped_share    | story    | transitions and limitations stay under the policy share of the lead and body (warns)   |
+| limitations       | story    | the article states limitations when the analysis has gaps (warns)                      |
+| contraditorio     | story    | when the policy's triggers apply, there is an information request for a person to send  |
 """
 
 import re
@@ -42,6 +54,21 @@ _HEDGES = {
 }
 
 
+def _store(conn, assignment_id: str, analysis_id: str, results: list[tuple], story_version_id: str | None = None) -> tuple[str, dict]:
+    counts = {s: sum(1 for r in results if r[3] == s) for s in ("pass", "fail", "warn", "skip")}
+    run_id = new_id("chk")
+    conn.execute(
+        "INSERT INTO check_run (id, assignment_id, analysis_id, story_version_id, passed, counts) VALUES (%s, %s, %s, %s, %s, %s)",
+        (run_id, assignment_id, analysis_id, story_version_id, counts["fail"] == 0, Jsonb(counts)),
+    )
+    with conn.cursor() as cur:
+        cur.executemany(
+            "INSERT INTO check_result (check_run_id, check_name, subject_kind, subject_id, status, detail) VALUES (%s, %s, %s, %s, %s, %s)",
+            [(run_id, *r) for r in results],
+        )
+    return run_id, counts
+
+
 def run(conn: psycopg.Connection, assignment_id: str, *, policy: Policy, radar: RadarClient | None = None,
         analysis_id: str | None = None) -> dict:
     """Run every check on an analysis (the latest unless given), store the run and return it with its results."""
@@ -58,19 +85,9 @@ def run(conn: psycopg.Connection, assignment_id: str, *, policy: Policy, radar: 
     results += _independence(data)
     results += _class_language(data)
 
-    counts = {s: sum(1 for r in results if r[3] == s) for s in ("pass", "fail", "warn", "skip")}
     failed_claims = _failed_claims(data, results)
-    run_id = new_id("chk")
     with conn.transaction():
-        conn.execute(
-            "INSERT INTO check_run (id, assignment_id, analysis_id, passed, counts) VALUES (%s, %s, %s, %s, %s)",
-            (run_id, assignment_id, analysis["id"], counts["fail"] == 0, Jsonb(counts)),
-        )
-        with conn.cursor() as cur:
-            cur.executemany(
-                "INSERT INTO check_result (check_run_id, check_name, subject_kind, subject_id, status, detail) VALUES (%s, %s, %s, %s, %s, %s)",
-                [(run_id, *r) for r in results],
-            )
+        run_id, _ = _store(conn, assignment_id, analysis["id"], results)
         for c in data["claims"]:
             conn.execute("UPDATE claim SET check_status = %s WHERE id = %s", ("failed" if c["id"] in failed_claims else "passed", c["id"]))
     return workspace.get_check_run(conn, assignment_id, run_id)
@@ -327,4 +344,112 @@ def _class_language(data: dict) -> list[tuple]:
         else:
             out.append(("class_language", "claim", c["id"], "warn",
                         f"classed {c['epistemic_class']} but worded as a plain assertion; for the reviewer"))
+    return out
+
+
+# --- Article-level checks (increment 5) ------------------------------------------------------------------
+
+
+def run_story(conn: psycopg.Connection, assignment_id: str, story_version_id: str, *, policy: Policy) -> dict:
+    """Run the article-level checks on a story version, store the run and return it with its results."""
+    version = conn.execute("SELECT * FROM story_version WHERE id = %s AND assignment_id = %s", (story_version_id, assignment_id)).fetchone()
+    if version is None:
+        raise LookupError(f"assignment {assignment_id} has no story version {story_version_id}")
+    analysis = conn.execute("SELECT * FROM analysis WHERE id = %s", (version["analysis_id"],)).fetchone()
+    data = _load(conn, analysis)
+    sentences = conn.execute("SELECT * FROM story_sentence WHERE story_version_id = %s ORDER BY ordinal", (story_version_id,)).fetchall()
+    for s in sentences:
+        s["claims"] = [data["by_id"][r["claim_id"]] for r in conn.execute(
+            "SELECT claim_id FROM story_claim WHERE sentence_id = %s ORDER BY claim_id", (s["id"],)).fetchall() if r["claim_id"] in data["by_id"]]
+    results: list[tuple] = []
+    results += _sentence_claims(sentences)
+    results += _article_numbers(data, sentences)
+    results += _claim_checked(sentences)
+    results += _sentence_language(sentences)
+    results += _story_level(version, analysis, sentences, policy)
+    with conn.transaction():
+        run_id, _ = _store(conn, assignment_id, analysis["id"], results, story_version_id)
+    return workspace.latest_story_check_run(conn, story_version_id) | {"id": run_id}
+
+
+def _sentence_claims(sentences: list[dict]) -> list[tuple]:
+    out = []
+    for s in sentences:
+        problem = ""
+        if s["part"] in ("headline", "lead") and s["kind"] != "fact":
+            problem = f"the {s['part']} must be fact sentences, mapped to claims"
+        elif s["kind"] == "fact" and not s["claims"]:
+            problem = "a fact sentence maps to no claim"
+        out.append(("sentence_claims", "sentence", s["id"], "fail" if problem else "pass", problem))
+    return out
+
+
+def _article_numbers(data: dict, sentences: list[dict]) -> list[tuple]:
+    out = []
+    for s in sentences:
+        if s["kind"] == "response" or not numbers.extract(s["text"]):
+            continue
+        values = [v for c in s["claims"] for v in numbers.values(c["text"]) + _claim_values(data, c)]
+        missing = numbers.unmatched(s["text"], values)
+        if missing:
+            where = "the claims it maps to" if s["claims"] else "any claim (the sentence maps to none)"
+            out.append(("article_numbers", "sentence", s["id"], "fail", f"not found in {where}: {', '.join(missing)}"))
+        else:
+            out.append(("article_numbers", "sentence", s["id"], "pass", ""))
+    return out
+
+
+def _claim_checked(sentences: list[dict]) -> list[tuple]:
+    out = []
+    for s in sentences:
+        if not s["claims"]:
+            continue
+        bad = sorted(c["key"] for c in s["claims"] if c["check_status"] != "passed")
+        out.append(("claim_checked", "sentence", s["id"], "fail" if bad else "pass",
+                    f"maps to claims that did not pass the claim checks: {', '.join(bad)}" if bad else ""))
+    return out
+
+
+def _sentence_language(sentences: list[dict]) -> list[tuple]:
+    out = []
+    for s in sentences:
+        classes = sorted({c["epistemic_class"] for c in s["claims"]} & set(_HEDGES))
+        if not classes or s["kind"] == "limitation":       # a limitation states what is not known, not the claim itself
+            continue
+        text = s["text"].lower()
+        unmarked = [cls for cls in classes if not any(re.search(rf"(?<!\w){re.escape(m)}", text) for m in _HEDGES[cls])]
+        out.append(("class_language", "sentence", s["id"], "warn" if unmarked else "pass",
+                    f"rests on {', '.join(unmarked)} claims but reads as a plain assertion; for the reviewer" if unmarked else ""))
+    return out
+
+
+def _story_level(version: dict, analysis: dict, sentences: list[dict], policy: Policy) -> list[tuple]:
+    sid = version["id"]
+    out = []
+    headline = {c["id"] for s in sentences if s["part"] == "headline" for c in s["claims"]}
+    told = {c["id"] for s in sentences if s["part"] in ("lead", "body") for c in s["claims"]}
+    keys = {c["id"]: c["key"] for s in sentences for c in s["claims"]}
+    alone = sorted(keys[c] for c in headline - told)
+    out.append(("headline_support", "story", sid, "warn" if alone else "pass",
+                f"headline claims not stated in the lead or body: {', '.join(alone)}" if alone else ""))
+
+    text = [s for s in sentences if s["part"] in ("lead", "body") and s["kind"] != "response"]
+    unmapped = [s for s in text if not s["claims"]]
+    limit = float(policy.data["article_checks"]["max_unmapped_share"])
+    share = len(unmapped) / len(text) if text else 0.0
+    out.append(("unmapped_share", "story", sid, "warn" if share > limit else "pass",
+                f"{len(unmapped)} of {len(text)} lead and body sentences map to no claim ({share:.0%}; policy {limit:.0%})"))
+
+    has_limits = any(s["part"] == "limitations" for s in sentences)
+    out.append(("limitations", "story", sid, "warn" if analysis["gaps"] and not has_limits else "pass",
+                f"the analysis lists {len(analysis['gaps'])} gap(s) and the article states no limitations" if analysis["gaps"] and not has_limits else ""))
+
+    needed = sorted(set(analysis["human_review_triggers"]) & set(policy.drafting["contraditorio_on"]))
+    request = version["information_request"]
+    if needed and not request["targets"]:
+        out.append(("contraditorio", "story", sid, "fail", f"triggers {', '.join(needed)} need an information request naming who to ask"))
+    elif request["targets"] and not any(s["kind"] == "response" for s in sentences):
+        out.append(("contraditorio", "story", sid, "fail", "there is an information request but the article does not say it went unanswered"))
+    else:
+        out.append(("contraditorio", "story", sid, "pass", f"request to {', '.join(request['targets'])}" if request["targets"] else "not required"))
     return out

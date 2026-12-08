@@ -1,0 +1,10 @@
+# technical-discovery §7.1. Input built at evaluation time (increment 6) from a run on the case.
+name: Rossio de São Brás, 1.ª fase, correction
+subject: Empreitada do Rossio de São Brás, 1.ª fase (Évora)
+radar_ref:
+  kind: contract
+  id: '14783014'
+expect:
+  min_items:
+    replacements: 1
+# For the human reviewer: correcting the contract price must change only the sentences citing it and the 85,4% calculation.

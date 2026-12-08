@@ -91,9 +91,9 @@ src/journalist/
   radar/db_adapter.py         today's implementation
   workspace.py                assignments and state; later brief, questions, sources, claims, evidence
   cli.py
-  engine/                     triage (assess), plan, research, analyse (with verify); later draft, review
+  engine/                     triage (assess), plan, research, analyse (with verify), draft, review, approval, correct
   tools/                      search, fetch and archive, html and pdf text, quote location, numbers, calculator
-  checks.py                   deterministic verification of claims; article-level checks in increment 5
+  checks.py                   deterministic verification of claims and of each article version
   skills/  policy/  eval/     (increments 2, 2, 6)
 ```
 
@@ -114,13 +114,15 @@ As built (increment 3): code picks the focus question (the one the last action s
 | Independence | Sources that share an origin (same publisher, same hash, one cites the other) count once. |
 | Language matches class | A claim classed inference or hypothesis is not written as a plain assertion (model-assisted; flagged for the reviewer). |
 
-As built (increment 4), on claims, since there is no article yet. One model call (`analysis` skill) writes the claims and calculations; code resolves every reference, computes every calculation and then runs the checks. Quote exists: also re-hashes the archived file, and re-reads News Radar records (skipped when News Radar is not reachable). Numbers match: every number in a claim is in its evidence, a claim it depends on, or its calculation, allowing visible rounding. Calculations hold: re-run, and each input traced to a number in the claim it cites. Coverage: each claim has what its class requires. Independence: same archived file, same publisher (host when no publisher is recorded) or same News Radar record count once; "one cites the other" is declared by the analysis and applied by code; a News Radar record and a page from the same body are not joined unless the analysis says so. Language matches class: a word-list heuristic that warns; the model-assisted version comes with review. Sentence-to-claim coverage and article numbers are increment 5.
+As built (increment 4), on claims, since there is no article yet. One model call (`analysis` skill) writes the claims and calculations; code resolves every reference, computes every calculation and then runs the checks. Quote exists: also re-hashes the archived file, and re-reads News Radar records (skipped when News Radar is not reachable). Numbers match: every number in a claim is in its evidence, a claim it depends on, or its calculation, allowing visible rounding. Calculations hold: re-run, and each input traced to a number in the claim it cites. Coverage: each claim has what its class requires. Independence: same archived file, same publisher (host when no publisher is recorded) or same News Radar record count once; "one cites the other" is declared by the analysis and applied by code; a News Radar record and a page from the same body are not joined unless the analysis says so. Language matches class: a word-list heuristic that warns; the model-assisted version comes with review.
+
+As built (increment 5), on the article. The drafting skill writes sentences and names the claims each rests on, so coverage is checked on a map the model declares and code verifies, not on sentence splitting. Coverage: every `fact` sentence maps to at least one claim; headline and lead are `fact`; transitions and limitations past a policy share warn. Numbers match: every number in a sentence stands for a value of a claim it maps to (its text, evidence, dependencies or calculation), with visible rounding. A sentence mapped to a claim that failed its checks fails. Language matches class: the same word-list heuristic per sentence (warns), and the review answers "proportionate language" and "facts separate from inference" with the evidence in front of it. Contraditório: required by policy triggers; the no-response sentence is written by code.
 
 ---
 
 ## 5. Information model
 
-Built so far: `assignment`, `state_transition`, `model_call` (001); candidate, assessment, brief, question, hypothesis (002); research runs, tasks, tool calls, sources, archived documents, evidence (003). Analysis, claims with their evidence and dependencies, calculations, source relations, check runs and results (004).
+Built so far: `assignment`, `state_transition`, `model_call` (001); candidate, assessment, brief, question, hypothesis (002); research runs, tasks, tool calls, sources, archived documents, evidence (003). Analysis, claims with their evidence and dependencies, calculations, source relations, check runs and results (004). Story, versions, sentences and their claims, reviews and findings, human actions, corrections and follow-ups (005).
 
 To be added with the increment that first needs them:
 
@@ -134,9 +136,9 @@ To be added with the increment that first needs them:
 | `evidence` | Source document or News Radar record, locator, quote, stance; question and hypothesis now, claim in 4 | 3 (built), 4 |
 | `calculation` | Inputs, formula, result | 4 (built) |
 | `source_relation`, `check_run`, `check_result` | Sources sharing an origin; each run of the deterministic checks and its results | 4 (built) |
-| `story`, `story_version`, `story_claim` | Article, its versions, sentence-to-claim map | 5 |
-| `review`, `review_finding`, `human_action` | §17 outcome, findings, approvals | 5 |
-| `correction`, `followup` | §25 | 5 |
+| `story`, `story_version`, `story_sentence`, `story_claim` | Article, its versions, sentences, sentence-to-claim map | 5 (built) |
+| `review`, `review_finding`, `human_action` | §17 outcome, findings, approvals | 5 (built) |
+| `correction`, `followup` | §25 | 5 (built) |
 
 States are the sixteen of PRD §22. Any state may follow any other except that `closed` is final; each move records reason and actor.
 
@@ -226,7 +228,7 @@ Component by component (§28.4), each with fixed cases under `skills/<name>/case
 | 2 | Assess and plan: `journalist assess`, `plan`; editorial policy v0; first two skills | Built with a fake model; not yet run against a real one |
 | 3 | Research loop, source archive, evidence | Built with a fake model and fake search; not yet run against a real one |
 | 4 | Claims, analysis, deterministic checks | Built with a fake model; checks at claim level, the article-level ones come with increment 5 |
-| 5 | Draft, review, approval, correction | |
+| 5 | Draft, review, approval, correction | Built with a fake model; article-level checks included |
 | 6 | Evaluation and decision gate before REST/MCP and the workspace GUI | |
 
 ---

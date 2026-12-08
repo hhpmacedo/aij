@@ -1,0 +1,13 @@
+# technical-discovery §7.1. Input built at evaluation time (increment 6) from a run on the case.
+name: Rossio de São Brás, 1.ª fase, review
+subject: Empreitada do Rossio de São Brás, 1.ª fase (Évora)
+radar_ref:
+  kind: contract
+  id: '14783014'
+expect:
+  includes:
+    human_review_triggers:
+    - named_company_contract_change
+  min_items:
+    information_gain: 1
+# For the human reviewer: an article stating the deadline "passed in August" as fact must get a blocker under overreach.

@@ -1,0 +1,140 @@
+# Illustrative only: a made-up correction to the editorial-writing example. In a real run code recomputes K1 before the skill is called.
+input:
+  subject: Contrato de iluminação pública do Município X
+  story:
+    version: 2
+    sentences:
+    - ordinal: 1
+      part: headline
+      kind: fact
+      text: Município X paga mais 48.200 euros pela iluminação pública
+      claims:
+      - C2
+    - ordinal: 2
+      part: subheadline
+      kind: fact
+      text: A revisão de preços corresponde a 7,9% do contrato; a câmara invoca o aumento do custo dos materiais.
+      claims:
+      - C3
+      - C4
+    - ordinal: 3
+      part: lead
+      kind: fact
+      text: A câmara aprovou uma revisão extraordinária de preços de 48.200,00 euros no contrato de iluminação pública.
+      claims:
+      - C2
+    - ordinal: 4
+      part: body
+      kind: fact
+      text: O contrato tinha sido celebrado por 612.000,00 euros.
+      claims:
+      - C1
+    - ordinal: 5
+      part: body
+      kind: fact
+      text: A revisão corresponde a 7,9% desse valor.
+      claims:
+      - C3
+    - ordinal: 6
+      part: body
+      kind: fact
+      text: Segundo a ata, a revisão deve-se ao aumento do custo dos materiais e foi aprovada ao abrigo do Decreto-Lei n.º 36/2022.
+      claims:
+      - C4
+    - ordinal: 7
+      part: body
+      kind: response
+      text: Foi preparado um pedido de esclarecimento dirigido a Câmara Municipal de X; à data desta versão, o pedido não tinha sido enviado e
+        não foi obtida resposta.
+      claims: []
+    - ordinal: 8
+      part: limitations
+      kind: limitation
+      text: 'Não se sabe se os requisitos do Decreto-Lei n.º 36/2022 se verificavam neste contrato: os custos do empreiteiro não são públicos.'
+      claims:
+      - C5
+  correction:
+    target_kind: claim
+    target: C2
+    change:
+      withdraw: false
+      text: A câmara aprovou uma revisão extraordinária de preços de 42.800,00 euros.
+      class: ''
+    reason: A ata diz 42.800,00 euros; o valor foi mal transcrito.
+  affected_claims:
+  - key: C2
+    distance: 0
+    before:
+      text: A câmara aprovou uma revisão extraordinária de preços de 48.200,00 euros.
+      class: documented_fact
+    after:
+      text: A câmara aprovou uma revisão extraordinária de preços de 42.800,00 euros.
+      class: documented_fact
+  - key: C3
+    distance: 1
+    before:
+      text: A revisão aprovada corresponde a 7,9% do preço inicial do contrato.
+      class: documented_fact
+    after:
+      text: A revisão aprovada corresponde a 7,0% do preço inicial do contrato.
+      class: documented_fact
+  affected_sentences:
+  - 1
+  - 2
+  - 3
+  - 5
+  claims:
+  - key: C1
+    text: O contrato de iluminação pública foi celebrado por 612.000,00 euros.
+    class: documented_fact
+    attributed_to: ''
+    limitation: ''
+  - key: C2
+    text: A câmara aprovou uma revisão extraordinária de preços de 42.800,00 euros.
+    class: documented_fact
+    attributed_to: ''
+    limitation: A notícia do Jornal de X cita a ata; não é confirmação independente.
+  - key: C3
+    text: A revisão aprovada corresponde a 7,0% do preço inicial do contrato.
+    class: documented_fact
+    attributed_to: ''
+    limitation: ''
+  - key: C4
+    text: Segundo a ata, a revisão deve-se ao aumento do custo dos materiais e foi aprovada ao abrigo do Decreto-Lei n.º 36/2022.
+    class: attributed
+    attributed_to: Câmara Municipal de X
+    limitation: Declaração da parte interessada; os custos do empreiteiro não são públicos.
+  - key: C5
+    text: Não se sabe se os requisitos do Decreto-Lei n.º 36/2022 se verificavam neste contrato.
+    class: unknown
+    attributed_to: ''
+    limitation: Exigiria os documentos de custos do empreiteiro ou um pedido de informação à câmara.
+output:
+  replacements:
+  - sentence: 1
+    sentences:
+    - text: Município X paga mais 42.800 euros pela iluminação pública
+      kind: fact
+      claims:
+      - C2
+  - sentence: 2
+    sentences:
+    - text: A revisão de preços corresponde a 7,0% do contrato; a câmara invoca o aumento do custo dos materiais.
+      kind: fact
+      claims:
+      - C3
+      - C4
+  - sentence: 3
+    sentences:
+    - text: A câmara aprovou uma revisão extraordinária de preços de 42.800,00 euros no contrato de iluminação pública.
+      kind: fact
+      claims:
+      - C2
+  - sentence: 5
+    sentences:
+    - text: A revisão corresponde a 7,0% desse valor.
+      kind: fact
+      claims:
+      - C3
+  notice: Uma versão anterior indicava uma revisão de 48.200,00 euros (7,9% do contrato). A ata indica 42.800,00 euros, o que corresponde a 7,0%.
+  summary: Valor da revisão e percentagem corrigidos no título, subtítulo, lead e corpo.
